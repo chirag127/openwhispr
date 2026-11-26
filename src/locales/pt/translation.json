@@ -922,6 +922,15 @@
   },
   "transcription": {
     "modelCard": "Ficha do modelo",
+    "modelFacts": {
+      "batch": "Transcreve após parar. A prévia ao vivo, quando ativada, usa trechos armazenados em buffer.",
+      "streaming": "Transcreve enquanto você fala e finaliza quando você para.",
+      "runtimeUnknown": "Modo de transcrição indisponível para este modelo.",
+      "waitUnknown": "Espera após parar: ainda não medida neste dispositivo.",
+      "waitMeasured": "Espera recente: mediana de {{seconds}} s ({{count}} gravações de {{minDuration}}–{{maxDuration}} s).",
+      "waitHint": "Apenas transcrição bruta; exclui revisão e colagem. A duração, o carregamento do modelo e a carga do dispositivo afetam a espera.",
+      "select": "Usar {{model}}"
+    },
     "deleteModel": {
       "title": "Excluir modelo",
       "description": "Tem certeza de que deseja excluir este modelo? Será necessário baixá-lo novamente para usá-lo."

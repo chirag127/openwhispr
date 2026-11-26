@@ -89,7 +89,7 @@ async function mountSettingsPanel(
     resolveAlias: { "@": path.resolve(__dirname, "../../src") },
     mockModules: {
       "react-i18next": `
-        const t = (key) => key;
+        const t = (key, options) => options?.defaultValue ?? key;
         export function useTranslation() { return { t }; }
         export const initReactI18next = { type: "3rdParty", init() {} };
       `,

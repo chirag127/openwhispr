@@ -943,6 +943,15 @@
   },
   "transcription": {
     "modelCard": "Fiche du modèle",
+    "modelFacts": {
+      "batch": "Transcrit après l’arrêt. L’aperçu en direct, lorsqu’il est activé, utilise des segments mis en mémoire tampon.",
+      "streaming": "Transcrit pendant que vous parlez et termine lorsque vous arrêtez.",
+      "runtimeUnknown": "Mode de transcription indisponible pour ce modèle.",
+      "waitUnknown": "Attente après l’arrêt : pas encore mesurée sur cet appareil.",
+      "waitMeasured": "Attente récente : médiane de {{seconds}} s ({{count}} enregistrements de {{minDuration}} à {{maxDuration}} s).",
+      "waitHint": "Transcription brute uniquement ; hors nettoyage et collage. La durée, le chargement du modèle et la charge de l’appareil influencent l’attente.",
+      "select": "Utiliser {{model}}"
+    },
     "deleteModel": {
       "title": "Supprimer le modèle",
       "description": "Voulez-vous vraiment supprimer ce modèle ? Vous devrez le retélécharger pour le réutiliser."

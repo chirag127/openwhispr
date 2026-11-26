@@ -943,6 +943,15 @@
   },
   "transcription": {
     "modelCard": "Ficha del modelo",
+    "modelFacts": {
+      "batch": "Transcribe después de detener la grabación. La vista previa en directo, si está activada, usa fragmentos almacenados en búfer.",
+      "streaming": "Transcribe mientras hablas y termina cuando detienes la grabación.",
+      "runtimeUnknown": "Modo de transcripción no disponible para este modelo.",
+      "waitUnknown": "Espera al detener: aún no medida en este dispositivo.",
+      "waitMeasured": "Espera reciente: mediana de {{seconds}} s ({{count}} grabaciones de {{minDuration}}–{{maxDuration}} s).",
+      "waitHint": "Solo transcripción sin procesar; excluye la limpieza y el pegado. La duración, la carga del modelo y la carga del dispositivo afectan a la espera.",
+      "select": "Usar {{model}}"
+    },
     "deleteModel": {
       "title": "Eliminar modelo",
       "description": "¿Seguro que quieres eliminar este modelo? Tendrás que descargarlo otra vez para usarlo."

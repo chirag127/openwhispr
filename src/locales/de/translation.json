@@ -943,6 +943,15 @@
   },
   "transcription": {
     "modelCard": "Modellkarte",
+    "modelFacts": {
+      "batch": "Transkribiert nach dem Stoppen. Die Live-Vorschau verwendet, wenn aktiviert, gepufferte Abschnitte.",
+      "streaming": "Transkribiert während des Sprechens und schließt nach dem Stoppen ab.",
+      "runtimeUnknown": "Transkriptionsmodus für dieses Modell nicht verfügbar.",
+      "waitUnknown": "Wartezeit nach dem Stoppen: auf diesem Gerät noch nicht gemessen.",
+      "waitMeasured": "Letzte Wartezeit: {{seconds}} s Median ({{count}} Aufnahmen, {{minDuration}}–{{maxDuration}} s lang).",
+      "waitHint": "Nur Rohtranskription; ohne Textüberarbeitung und Einfügen. Aufnahmelänge, Modellladen und Geräteauslastung beeinflussen die Wartezeit.",
+      "select": "{{model}} verwenden"
+    },
     "deleteModel": {
       "title": "Modell löschen",
       "description": "Möchten Sie dieses Modell wirklich löschen? Sie müssen es erneut herunterladen, wenn Sie es wieder verwenden möchten."

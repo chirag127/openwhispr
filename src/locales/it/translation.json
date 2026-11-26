@@ -943,6 +943,15 @@
   },
   "transcription": {
     "modelCard": "Scheda del modello",
+    "modelFacts": {
+      "batch": "Trascrive dopo l’arresto. L’anteprima dal vivo, se attiva, usa segmenti memorizzati nel buffer.",
+      "streaming": "Trascrive mentre parli e termina quando interrompi la registrazione.",
+      "runtimeUnknown": "Modalità di trascrizione non disponibile per questo modello.",
+      "waitUnknown": "Attesa dopo l’arresto: non ancora misurata su questo dispositivo.",
+      "waitMeasured": "Attesa recente: mediana di {{seconds}} s ({{count}} registrazioni di {{minDuration}}–{{maxDuration}} s).",
+      "waitHint": "Solo trascrizione grezza; esclude revisione e incolla. Durata, caricamento del modello e carico del dispositivo influiscono sull’attesa.",
+      "select": "Usa {{model}}"
+    },
     "deleteModel": {
       "title": "Elimina modello",
       "description": "Vuoi davvero eliminare questo modello? Per usarlo di nuovo dovrai riscaricarlo."

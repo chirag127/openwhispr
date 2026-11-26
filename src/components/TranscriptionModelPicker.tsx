@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useMemo, useRef, type ReactNode } from "react";
 import { useRegistryVersion } from "../hooks/useRegistryVersion";
 import { isAwaitingCatalog } from "../models/modelLifecycle.js";
-import { getRegistryData } from "../models/registryData.js";
+import { getRegistryData, getRunnableSpeechModel } from "../models/registryData.js";
 import { useTranslation } from "react-i18next";
 import { Button } from "./ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
@@ -123,6 +123,15 @@ function LocalModelCard({
   styles: cardStyles,
 }: LocalModelCardProps) {
   const { t } = useTranslation();
+  const modelInfo = getRunnableSpeechModel(
+    provider === "whisper" ? "whisperModels" : "parakeetModels",
+    modelId
+  );
+  const runtimeLabel = !modelInfo
+    ? "transcription.modelFacts.runtimeUnknown"
+    : modelInfo.runtime === "online"
+      ? "transcription.modelFacts.streaming"
+      : "transcription.modelFacts.batch";
   const handleClick = () => {
     if (!policyBlocked && !unavailable && isDownloaded && !isSelected) {
       onSelect();
@@ -163,9 +172,19 @@ function LocalModelCard({
 
         <div className="flex-1 min-w-0 flex items-center gap-1.5">
           <ProviderIcon provider={provider} className="w-3.5 h-3.5 shrink-0" />
-          <span className="font-semibold text-sm text-foreground truncate tracking-tight">
+          <button
+            type="button"
+            disabled={!isDownloaded || policyBlocked || unavailable}
+            aria-label={t("transcription.modelFacts.select", { model: name })}
+            aria-pressed={isSelected}
+            onClick={(event) => {
+              event.stopPropagation();
+              handleClick();
+            }}
+            className="font-semibold text-sm text-foreground text-start truncate tracking-tight rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-default"
+          >
             {name}
-          </span>
+          </button>
           <span className="text-xs text-muted-foreground/70 tabular-nums shrink-0">
             {actualSizeMb ? `${actualSizeMb}MB` : size}
           </span>
@@ -234,6 +253,17 @@ function LocalModelCard({
             </Button>
           )}
         </div>
+      </div>
+      {description && (
+        <p className="ms-7 me-2 mb-2 text-xs leading-relaxed text-muted-foreground">
+          {modelInfo?.descriptionKey
+            ? t(modelInfo.descriptionKey, { defaultValue: description })
+            : description}
+        </p>
+      )}
+      <div className="ms-7 me-2 mb-2 space-y-1 text-xs leading-relaxed text-muted-foreground">
+        <p>{t(runtimeLabel)}</p>
+        <p>{t("transcription.modelFacts.waitUnknown")}</p>
       </div>
       {modelCardUrl && (
         <a

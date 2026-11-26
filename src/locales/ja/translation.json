@@ -943,6 +943,15 @@
   },
   "transcription": {
     "modelCard": "モデルカード",
+    "modelFacts": {
+      "batch": "録音停止後に文字起こしします。ライブプレビューを有効にすると、蓄積した音声を区切って処理します。",
+      "streaming": "話している間に文字起こしし、録音停止時に仕上げます。",
+      "runtimeUnknown": "このモデルの文字起こし方式は不明です。",
+      "waitUnknown": "停止後の待ち時間：このデバイスでは未計測です。",
+      "waitMeasured": "最近の待ち時間：中央値 {{seconds}} 秒（{{count}} 件、録音時間 {{minDuration}}～{{maxDuration}} 秒）。",
+      "waitHint": "文字起こしのみ。整文と貼り付けは含みません。録音時間、モデルの読み込み、デバイスの負荷で待ち時間は変わります。",
+      "select": "{{model}} を使用"
+    },
     "deleteModel": {
       "title": "モデルを削除",
       "description": "このモデルを削除してもよろしいですか？再度使用するにはダウンロードし直す必要があります。"
