@@ -242,3 +242,37 @@ test("a Linux AppImage is supported, but deb/rpm/tar.gz installs never touch the
 
   packaged.cleanup();
 });
+
+function createUpdateManagerWithFeed(autoUpdater, updateFeed) {
+  delete require.cache[updaterModulePath];
+  Module._load = function loadWithMocks(request, parent, isMain) {
+    if (request === "electron-updater") return { autoUpdater };
+    if (request === "electron") {
+      const emitter = { on() {}, removeListener() {} };
+      return { autoUpdater: emitter, app: emitter };
+    }
+    if (request === "child_process") return { execSync: () => "0" };
+    if (request === "../package.json") return { updateFeed };
+    return originalLoad.call(this, request, parent, isMain);
+  };
+  const UpdateManager = require(updaterModulePath);
+  return new UpdateManager();
+}
+
+test("the update feed comes from the build's updateFeed metadata, else upstream", () => {
+  const feeds = [];
+  const recording = () => {
+    const autoUpdater = makeAutoUpdater();
+    autoUpdater.setFeedURL = (options) => feeds.push(options);
+    return autoUpdater;
+  };
+
+  createUpdateManagerWithFeed(recording(), { owner: "someone", repo: "openwhispr-fork" }).cleanup();
+  createUpdateManagerWithFeed(recording(), undefined).cleanup();
+  createUpdateManagerWithFeed(recording(), { owner: "", repo: 5 }).cleanup();
+
+  assert.deepEqual(
+    feeds.map(({ owner, repo }) => `${owner}/${repo}`),
+    ["someone/openwhispr-fork", "OpenWhispr/openwhispr", "OpenWhispr/openwhispr"]
+  );
+});

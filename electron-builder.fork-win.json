@@ -1,0 +1,14 @@
+{
+  "extends": "electron-builder.unsigned-win.json",
+  "extraMetadata": {
+    "windowsTrayIdentity": false,
+    "updateFeed": { "owner": "chirag127", "repo": "openwhispr" }
+  },
+  "publish": {
+    "provider": "github",
+    "owner": "chirag127",
+    "repo": "openwhispr",
+    "private": false,
+    "releaseType": "release"
+  }
+}

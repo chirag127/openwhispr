@@ -1,5 +1,16 @@
 const { autoUpdater } = require("electron-updater");
 const UpdateHttpExecutor = require("./helpers/updateHttpExecutor");
+const { updateFeed } = require("../package.json");
+
+// Fork builds inject `updateFeed` through electron-builder extraMetadata so they
+// update from their own releases; anything else uses the upstream feed.
+function resolveUpdateFeed(feed) {
+  const valid = (value) => typeof value === "string" && /^[A-Za-z0-9_.-]+$/.test(value);
+  if (feed && valid(feed.owner) && valid(feed.repo)) {
+    return { owner: feed.owner, repo: feed.repo };
+  }
+  return { owner: "OpenWhispr", repo: "openwhispr" };
+}
 
 // electron-updater can only replace an AppImage on Linux; deb, rpm and tar.gz
 // installs are updated by the package manager instead.
@@ -66,8 +77,7 @@ class UpdateManager {
 
     autoUpdater.setFeedURL({
       provider: "github",
-      owner: "OpenWhispr",
-      repo: "openwhispr",
+      ...resolveUpdateFeed(updateFeed),
       private: false,
     });
 
