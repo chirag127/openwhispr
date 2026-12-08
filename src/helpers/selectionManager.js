@@ -233,6 +233,38 @@ class SelectionManager {
     };
   }
 
+  // The dictation target as the cleanup context reads it, in the main process
+  // only: the window handle the screenshot is matched by, the app's names, its
+  // title and whether it is a terminal.
+  async getTargetIdentity() {
+    if (this.platform === "darwin") {
+      const context = await this.getTargetAppContext();
+      if (!context) return null;
+      const signature = context.appSignature || "";
+      return {
+        hwnd: null,
+        exeName: signature || null,
+        windowClass: null,
+        windowTitle: context.windowTitle || null,
+        isTerminal: !!this.clipboardManager?.isTerminalSignature?.(signature),
+      };
+    }
+    while (this._captureTargetPromise) {
+      await this._captureTargetPromise;
+    }
+    const target = this.lastTarget;
+    if (!target) return null;
+    return {
+      hwnd: target.kind === "win-hwnd" ? target.id : null,
+      exeName: target.exeName || target.appName || null,
+      windowClass: target.windowClass || null,
+      windowTitle: this._targetTitles.get(target) ?? (await this._readWindowTitle(target)) ?? null,
+      isTerminal:
+        target.isTerminal === true ||
+        !!this.clipboardManager?.isTerminalSignature?.(this._targetSignature(target)),
+    };
+  }
+
   // X11 and KDE titles are read on demand rather than at capture, which also
   // runs before every paste.
   async _readWindowTitle(target) {

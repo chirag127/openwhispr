@@ -10,6 +10,7 @@ import {
   CARET_RESPONSE_DISPOSITION_SUFFIX,
   type PromptKind,
 } from "./registry";
+import { buildEnhanceContextBlock, ENHANCE_CLOSING_REMINDER, type EnhanceContext } from "./enhance";
 
 export { PROMPT_KINDS, PROMPT_KIND_LIST, type PromptKind } from "./registry";
 
@@ -40,8 +41,16 @@ export function getDefaultPromptText(kind: PromptKind, uiLanguage?: string): str
 // tags; the trailing line re-anchors the output contract right after the
 // transcript, where models weight instructions most. Mirrors api/reason.ts
 // in openwhispr-api.
-export function wrapCleanupTranscript(text: string): string {
-  return `<transcript>\n${text}\n</transcript>\n\nOutput only the cleaned transcript.`;
+// Fork: with "Also enhance" on, a <context> block goes first and a trailer
+// reminder last; without it the message is byte-identical to upstream.
+export function wrapCleanupTranscript(
+  text: string,
+  config?: { enhance?: boolean; enhanceContext?: EnhanceContext | null }
+): string {
+  const wrapped = `<transcript>\n${text}\n</transcript>\n\nOutput only the cleaned transcript.`;
+  if (!config?.enhance) return wrapped;
+  const block = buildEnhanceContextBlock(config.enhanceContext);
+  return `${block ? `${block}\n\n` : ""}${wrapped}${ENHANCE_CLOSING_REMINDER}`;
 }
 
 // Appended to the dictation-agent prompt only when a screenshot is attached.

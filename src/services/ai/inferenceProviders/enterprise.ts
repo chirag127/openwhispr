@@ -31,7 +31,7 @@ export const enterpriseProvider: InferenceProvider = {
     logger.logReasoning("ENTERPRISE_START", { provider: enterpriseId, model, agentName });
 
     const systemPrompt = config.systemPrompt || ctx.getSystemPrompt(agentName, config);
-    const userContent = config.systemPrompt ? text : wrapCleanupTranscript(text);
+    const userContent = config.systemPrompt ? text : wrapCleanupTranscript(text, config);
     const supportsTemperature =
       provider === "anthropic"
         ? getCloudModel(model, "anthropic")?.supportsTemperature === true
@@ -55,7 +55,11 @@ export const enterpriseProvider: InferenceProvider = {
         systemPrompt,
         provider: enterpriseId,
         supportsTemperature,
-        timeoutMs: getLlmRequestTimeoutSeconds({ scope: config.inferenceScope }) * 1000,
+        timeoutMs:
+          getLlmRequestTimeoutSeconds({
+            scope: config.inferenceScope,
+            overrideSeconds: config.requestTimeoutSeconds,
+          }) * 1000,
         ...callSettings,
       });
     } finally {

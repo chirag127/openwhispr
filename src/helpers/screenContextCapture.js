@@ -1,5 +1,6 @@
 const { screen, desktopCapturer, systemPreferences } = require("electron");
 const debugLogger = require("./debugLogger");
+const { parseWindowHandle } = require("./windowsPasteTarget");
 
 // Matches OpenAI's 2048px high-detail vision bounding box so small Retina UI
 // text stays crisp without sending full 5K buffers.
@@ -179,6 +180,86 @@ async function captureActiveDisplay(targetBounds = null) {
   }
 }
 
+// A minimized, cloaked or content-protected window comes back as a black
+// frame; sampling a grid of pixels is enough to tell.
+const BLACK_CHANNEL_MAX = 8;
+const BLACK_SAMPLE_GRID = 32;
+
+function isAllBlack(image) {
+  if (typeof image.toBitmap !== "function" || typeof image.getSize !== "function") return false;
+  const { width, height } = image.getSize();
+  if (!(width > 0) || !(height > 0)) return true;
+  const bitmap = image.toBitmap();
+  if (!bitmap || bitmap.length < width * height * 4) return false;
+  for (let row = 0; row < BLACK_SAMPLE_GRID; row += 1) {
+    const y = Math.min(height - 1, Math.floor(((row + 0.5) * height) / BLACK_SAMPLE_GRID));
+    for (let column = 0; column < BLACK_SAMPLE_GRID; column += 1) {
+      const x = Math.min(width - 1, Math.floor(((column + 0.5) * width) / BLACK_SAMPLE_GRID));
+      const offset = (y * width + x) * 4;
+      if (
+        bitmap[offset] > BLACK_CHANNEL_MAX ||
+        bitmap[offset + 1] > BLACK_CHANNEL_MAX ||
+        bitmap[offset + 2] > BLACK_CHANNEL_MAX
+      ) {
+        return false;
+      }
+    }
+  }
+  return true;
+}
+
+// Photographs only the window being dictated into, matched by its handle
+// (desktopCapturer ids are "window:<decimal HWND>:0"; the paste helper prints
+// hex). No match, an empty frame or a black one gives null: there is no
+// full-display fallback, so other windows never leak into the request.
+async function captureTargetWindow({ hwnd } = {}) {
+  if (hwnd === undefined || hwnd === null || hwnd === "") return null;
+  const wanted = parseWindowHandle(hwnd);
+  if (wanted === null) return null;
+  const accessStatus = getAccessStatus();
+  if (accessStatus !== "granted") {
+    debugLogger.warn("Window context capture skipped", { accessStatus }, "screenContext");
+    return null;
+  }
+
+  try {
+    const sources = await desktopCapturer.getSources({
+      types: ["window"],
+      thumbnailSize: { width: MAX_EDGE_PX, height: MAX_EDGE_PX },
+    });
+    const source = sources.find((candidate) => {
+      const [kind, id] = String(candidate?.id || "").split(":");
+      if (kind !== "window" || !/^\d+$/.test(id || "")) return false;
+      return BigInt(id) === wanted;
+    });
+    if (!source || !source.thumbnail || source.thumbnail.isEmpty()) {
+      debugLogger.warn(
+        "Window context capture found no window",
+        { matched: !!source, sourceCount: sources.length },
+        "screenContext"
+      );
+      return null;
+    }
+    if (isAllBlack(source.thumbnail)) {
+      debugLogger.warn("Window context capture got a black frame", {}, "screenContext");
+      return null;
+    }
+    const encoded = encodeWithinBudget(source.thumbnail);
+    if (!encoded) {
+      debugLogger.warn("Window context too large to send", {}, "screenContext");
+      return null;
+    }
+    return { mediaType: "image/jpeg", data: encoded.toString("base64") };
+  } catch (error) {
+    debugLogger.warn(
+      "Window context capture failed",
+      { errorName: error?.name || "Error" },
+      "screenContext"
+    );
+    return null;
+  }
+}
+
 // There is no askForMediaAccess("screen") on macOS; attempting a capture is
 // what registers the app in the Screen Recording TCC list and triggers the
 // one-time OS prompt.
@@ -196,5 +277,6 @@ module.exports = {
   getAccessStatus,
   getAccessResult,
   captureActiveDisplay,
+  captureTargetWindow,
   requestAccess,
 };

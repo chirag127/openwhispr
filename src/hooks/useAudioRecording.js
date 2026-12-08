@@ -47,6 +47,7 @@ import {
 } from "../utils/transcriptionPreview";
 import { canStartDictation } from "../utils/dictationReadiness";
 import { recordCleanupFailure } from "../stores/cleanupFailureStore";
+import { recordPasteSwap } from "../stores/pasteSwapStore";
 import { subscribeAuthBoundary } from "../lib/authRequestContext";
 
 // Maps a failed selection-replacement code to its `selectionEditing.*` toast
@@ -409,6 +410,12 @@ export const useAudioRecording = (toast, options = {}) => {
         // for cleanup and for a selection the assistant edits in place there.
         if (getSettings().toneStyleEnabled && !translationRequested) {
           audioManagerRef.current.beginToneStyleCapture();
+        }
+
+        // Fork "Also enhance": main reads the target app's context while the
+        // user speaks. Only the cleanup route uses it.
+        if (!voiceAgentRequested && !translationRequested) {
+          audioManagerRef.current.beginEnhanceContextCapture?.();
         }
 
         // Retry STT config fetch if it wasn't loaded on mount (e.g. auth wasn't ready),
@@ -1345,8 +1352,41 @@ export const useAudioRecording = (toast, options = {}) => {
               window.electronAPI?.hideDictationPreview?.();
             }
             pasted = pasteSucceeded;
+            // Fork: offer the speaker's own words after a cleaned paste. The
+            // toast listener arms the swap in main, which recorded this paste.
+            if (
+              pasteSucceeded &&
+              !result.selectionEdit?.sessionId &&
+              !heldBehindNewerDictation &&
+              getSettings().cleanupPasteSwapNotice !== false &&
+              typeof result.rawText === "string" &&
+              result.rawText.trim()
+            ) {
+              const expandedRaw = outlivedAccount
+                ? result.rawText
+                : expandSnippets(result.rawText, getSettings().snippets, {
+                    locale: snippetLocale(getSettings().uiLanguage),
+                  });
+              if (expandedRaw !== result.text) {
+                recordPasteSwap({
+                  raw: expandedRaw,
+                  cleaned: result.text,
+                  enhanced: result.enhanced === true,
+                });
+              }
+            }
           } else if (keepTranscriptionInClipboard && !result.assistantConversation) {
             await keepInClipboard("clipboard-only");
+          }
+
+          // Fork auto-learn: name the terms the enhancer added to the dictionary.
+          if (result.learnedTerms?.length > 0 && !heldBehindNewerDictation) {
+            toast({
+              title: t("notices.cleanupContext.learnedTerms", {
+                terms: result.learnedTerms.join(", "),
+              }),
+              variant: "default",
+            });
           }
 
           // Cleanup can be missing or can fail whether or not the paste landed

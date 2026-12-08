@@ -60,6 +60,59 @@ export function resolveAgentImageTarget({
   return { attach: false, useVisionOverride: false };
 }
 
+// Fork-only "Also enhance": whether a cleanup request carries the target
+// window's screenshot. A custom OpenAI-compatible endpoint serves model ids the
+// registry doesn't know, so the user's own choice to send the screenshot is
+// trusted there; a registry provider still needs a vision model. A model that
+// rejects the image is retried text-only (isImageRejectionError).
+// Only the "providers" mode sends the image: self-hosted and local cleanup run
+// text-only clients, and a stale cleanupProvider survives a mode switch.
+export function resolveCleanupImageAllowed({
+  hasScreenshot,
+  enhance,
+  screenshotSourceEnabled,
+  policyAllowed,
+  isCloudCleanup,
+  mode,
+  provider,
+  providerImageWired,
+  modelSupportsVision,
+}) {
+  if (!hasScreenshot || !enhance || !screenshotSourceEnabled || !policyAllowed) return false;
+  if (isCloudCleanup || mode !== "providers" || !providerImageWired) return false;
+  return provider === "custom" || !!modelSupportsVision;
+}
+
+const IMAGE_REJECTION_STATUSES = new Set([400, 413, 415]);
+const IMAGE_REJECTION_CODES = new Set(["PROVIDER_BAD_REQUEST", "PROVIDER_PAYLOAD_TOO_LARGE"]);
+const NEVER_RETRY_CODES = new Set(["LLM_REQUEST_TIMEOUT", "PROVIDER_TIMEOUT"]);
+const IMAGE_SIGNAL = /image|media.?type|vision|multimodal|content.?part|input_image/i;
+const TEXT_LIMIT_SIGNAL =
+  /context.?(length|window)|max_(output_)?tokens|too many tokens|token limit|prompt is too long|maximum context/i;
+
+function providerErrorText(error) {
+  return [error.message, error.technicalDetails?.underlyingError, error.responseBody]
+    .filter((part) => typeof part === "string")
+    .join(" ");
+}
+
+// A request the provider refused (bad request, too large, unsupported media)
+// is worth one text-only retry, unless its error names the text's size (context
+// length, max_tokens): dropping the image can't fix that. A 5xx is an outage,
+// already retried by the request layer. A timeout already spent the user's
+// wait, so it is never retried.
+export function isImageRejectionError(error) {
+  if (!error || typeof error !== "object") return false;
+  if (NEVER_RETRY_CODES.has(error.code)) return false;
+  const status = error.status ?? error.technicalDetails?.status;
+  if (!IMAGE_REJECTION_CODES.has(error.code) && !IMAGE_REJECTION_STATUSES.has(status)) {
+    return false;
+  }
+  const text = providerErrorText(error);
+  if (IMAGE_SIGNAL.test(text)) return true;
+  return !TEXT_LIMIT_SIGNAL.test(text);
+}
+
 // Decides which reasoning path ("agent" | "cleanup" | "skip") a finished
 // dictation takes. A recording started via the voice agent hotkey always takes
 // the agent path and never falls back to cleanup.

@@ -12,6 +12,7 @@ import { API_ENDPOINTS, TOKEN_LIMITS, buildApiUrl, ensureV1Suffix } from "../con
 import { resolveRetiredCloudModel } from "../config/retiredCloudModelPolicy.js";
 import logger from "../utils/logger";
 import { assertValidCleanupOutput } from "../utils/cleanupOutput";
+import { extractCorrectedTerms } from "../utils/correctedTermsTrailer";
 import { getSettings, isCloudCleanupMode, waitForSecretPublication } from "../stores/settingsStore";
 import { CLAIM_CHECK_NOTE, STEP_LIMIT_NOTE, wrapCleanupTranscript } from "../config/prompts";
 import { stripThinkingTags } from "../helpers/stripThinking.js";
@@ -437,7 +438,7 @@ class ReasoningService extends BaseReasoningService {
     // transform, so zero temperature and a delimited transcript.
     const isCleanup = !config.systemPrompt;
     const systemPrompt = config.systemPrompt || this.getSystemPrompt(agentName, config);
-    const userPrompt = isCleanup ? wrapCleanupTranscript(text) : text;
+    const userPrompt = isCleanup ? wrapCleanupTranscript(text, config) : text;
 
     const messages = [
       { role: "system", content: systemPrompt },
@@ -487,7 +488,10 @@ class ReasoningService extends BaseReasoningService {
       }
       const controller = new AbortController();
       this.activeRequestControllers.add(controller);
-      const timeoutSeconds = getLlmRequestTimeoutSeconds({ scope: config.inferenceScope });
+      const timeoutSeconds = getLlmRequestTimeoutSeconds({
+        scope: config.inferenceScope,
+        overrideSeconds: config.requestTimeoutSeconds,
+      });
       const timeoutId = setTimeout(() => controller.abort(), timeoutSeconds * 1000);
       const unlinkCancel = abortOnCancel(config.requestId, controller);
       try {
@@ -619,7 +623,8 @@ class ReasoningService extends BaseReasoningService {
     model: string = "",
     agentName: string | null = null,
     config: ReasoningConfig = {},
-    onScriptHandled?: () => void
+    onScriptHandled?: () => void,
+    onCorrectedTerms?: (terms: string[], output: string) => void
   ): Promise<string> {
     const managed = await this.resolveManagedScope(
       model,
@@ -694,7 +699,7 @@ class ReasoningService extends BaseReasoningService {
     const unsubscribe = onPolicyRestriction(assertStillAllowed, () => cancelRequest(requestId));
     try {
       let cleanupApplied = providerId !== "openwhispr";
-      const result = await handler.call({
+      const reply = await handler.call({
         text,
         // A saved selection the catalog has retired must not reach the provider.
         model: managed.isManaged
@@ -709,8 +714,31 @@ class ReasoningService extends BaseReasoningService {
       });
       assertStillAllowed();
       if (isRequestCancelled(requestId)) throw requestCancelledError();
+      // Fork "Also enhance": the corrected-terms trailer is never pasted, and
+      // comes off before validation whether or not validation runs.
+      let result = reply;
+      let correctedTerms: string[] = [];
+      if (dispatchConfig.enhance && !dispatchConfig.systemPrompt) {
+        const extracted = extractCorrectedTerms(reply);
+        result = extracted.text;
+        correctedTerms = extracted.terms;
+        logger.logReasoning("ENHANCE_TRAILER", {
+          hadTrailer: extracted.text !== reply,
+          termCount: extracted.terms.length,
+        });
+      }
       if (validateCleanup) assertValidCleanupOutput(text, result);
       if (dispatchConfig.cleanupScript && cleanupApplied && result.trim()) onScriptHandled?.();
+      // Only an accepted reply teaches the dictionary.
+      if (correctedTerms.length > 0) {
+        try {
+          onCorrectedTerms?.(correctedTerms, result);
+        } catch (callbackError) {
+          logger.logReasoning("ENHANCE_TERMS_CALLBACK_FAILED", {
+            error: (callbackError as Error)?.message,
+          });
+        }
+      }
 
       logger.logReasoning("PROVIDER_SUCCESS", {
         provider: providerId,

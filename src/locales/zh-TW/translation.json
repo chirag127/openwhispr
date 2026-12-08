@@ -3561,6 +3561,124 @@
         "done": "{{workspace}} 現已使用 {{plan}}。",
         "previewFailed": "無法載入新價格。"
       }
+    },
+    "cleanupEnhance": {
+      "title": "一併強化",
+      "description": "讓整理模型一併修正聽錯的字詞、改寫提示詞，並依你聽寫的目標應用程式調整文字格式。",
+      "enable": "一併強化",
+      "enableDescription": "運用螢幕和應用程式中的內容修正人名、路徑和術語，把零散的口語整理成適合 Claude Code、Codex 和聊天框的清楚提示詞，並依目標應用程式調整格式。",
+      "timeout": "強化逾時（秒）",
+      "timeoutDescription": "等待強化整理結果的時間，逾時後會貼上你的原話。內容較多或附有截圖時可能較慢。",
+      "maxTokens": "最大輸出 token 數",
+      "autoLearn": "學習修正過的術語",
+      "autoLearnDescription": "當強化根據內容修正了某個名稱或術語時，將其新增到你的自訂詞典。",
+      "pasteSwapNotice": "貼上後顯示原話和整理後的文字",
+      "pasteSwapNoticeDescription": "每次貼上後短暫顯示你的原話，按一下即可改為貼上原話。",
+      "pasteSwapHotkey": "切換快捷鍵",
+      "pasteSwapHotkeyHelp": "僅在貼上後 15 秒內有效。留空則只能按一下切換。啟用期間，在某些鍵盤配置上可能會佔用 AltGr+Z。",
+      "cloudModeUnsupported": "「一併強化」適用於你自己的 API 金鑰或本機模型。OpenWhispr Cloud 的整理不會使用它。",
+      "customPromptNote": "你正在使用自訂整理提示詞。強化指示會附加在其後。"
+    },
+    "cleanupContext": {
+      "title": "強化使用的內容",
+      "description": "選擇開啟「一併強化」時，整理模型在每次聽寫中能看到哪些資訊。",
+      "privacyNote": "內容會原封不動地傳送給你的整理服務供應商，不做任何遮蔽。密碼欄位一律略過。不想傳送的來源請關閉。",
+      "policyBlocked": "你所屬組織的政策不允許擷取螢幕，因此截圖來源已關閉。",
+      "unavailableUntilRestart": "請重新啟動 OpenWhispr 以使用內容來源。",
+      "sources": {
+        "screenshot": {
+          "label": "使用中視窗截圖",
+          "description": "按下快捷鍵時，只擷取你正在聽寫的視窗。"
+        },
+        "cursorText": {
+          "label": "游標附近的文字",
+          "description": "目前輸入欄位中選取的文字以及游標附近的文字。"
+        },
+        "appInfo": {
+          "label": "應用程式名稱和視窗標題",
+          "description": "你正在聽寫的應用程式及其視窗標題。"
+        },
+        "recentDictations": {
+          "label": "最近的聽寫",
+          "description": "你最近幾分鐘內的聽寫內容。"
+        },
+        "claudeSession": {
+          "label": "Claude Code 工作階段",
+          "description": "這台電腦上對應的 Claude Code 工作階段中的最近訊息。"
+        },
+        "terminal": {
+          "label": "終端機輸出",
+          "description": "你正在聽寫的終端機中顯示的最後幾行。"
+        },
+        "history": {
+          "label": "OpenWhispr 歷史記錄",
+          "description": "歷史記錄中最近的原話與整理後文字對照。"
+        },
+        "git": {
+          "label": "Git 狀態",
+          "description": "目前存放庫的分支、已變更的檔案名稱和最近的提交標題。"
+        }
+      },
+      "limits": {
+        "claudeMessages": "Claude Code 訊息數",
+        "terminalLines": "終端機行數",
+        "historyCount": "歷史記錄筆數",
+        "recentCount": "最近聽寫筆數",
+        "recentMinutes": "最近聽寫的時間範圍（分鐘）",
+        "surroundingChars": "游標附近的字元數",
+        "gitCommits": "最近提交數"
+      }
+    },
+    "cleanupAppProfiles": {
+      "title": "依應用程式設定",
+      "description": "為特定應用程式開啟或關閉「一併強化」，並為每個應用程式新增自己的指示。",
+      "add": "新增應用程式",
+      "remove": "移除",
+      "label": "名稱",
+      "exe": "程式檔案",
+      "exePlaceholderHelp": "應用程式的程式檔案名稱，例如 code.exe 或 windowsterminal.exe。",
+      "titleIncludes": "視窗標題包含（選填）",
+      "enhance": "一併強化",
+      "enhanceInherit": "使用全域設定",
+      "enhanceOn": "開啟",
+      "enhanceOff": "關閉",
+      "instructions": "指示",
+      "instructionsHelp": "在此應用程式中聽寫時附加到整理提示詞中。最多 4,000 個字元。",
+      "empty": "還沒有應用程式設定。",
+      "save": "儲存",
+      "saved": "設定已儲存",
+      "invalidExe": "請輸入程式檔案名稱，例如 code.exe。"
+    },
+    "githubSync": {
+      "title": "GitHub 資料同步",
+      "description": "將歷史記錄文字、字典、片段、筆記和設定備份到你的私人 GitHub 存放庫。音訊、API 金鑰和登入權杖永遠不會包含在內。",
+      "enable": "同步到 GitHub",
+      "repoUrl": "存放庫 URL",
+      "repoUrlHelp": "一個屬於你的私人存放庫。OpenWhispr 使用你已安裝的 Git 及其儲存的認證，不會儲存任何權杖。",
+      "interval": "同步間隔（分鐘）",
+      "intervalHelp": "OpenWhispr 結束時也會同步。",
+      "includeNotes": "包含筆記",
+      "syncNow": "立即同步",
+      "syncing": "正在同步…",
+      "lastResult": "上次同步",
+      "never": "從未",
+      "nextRun": "下次同步：{{time}}",
+      "success": "已同步",
+      "imported": "已匯入：{{total}}",
+      "exported": "已匯出：{{total}}",
+      "unavailableUntilRestart": "請重新啟動 OpenWhispr 以使用 GitHub 資料同步。",
+      "errors": {
+        "GIT_MISSING": "未安裝 Git，或 Git 不在 PATH 中。請安裝 Git 後再試一次。",
+        "NOT_CONFIGURED": "請輸入存放庫 URL 以開始同步。",
+        "INVALID_URL": "這個存放庫 URL 無效。請使用 https://github.com/ 位址。",
+        "AUTH_FAILED": "GitHub 拒絕了登入。請檢查 Git 儲存的認證，例如執行 gh auth login。",
+        "NETWORK": "無法連線到 GitHub。稍後會再次同步。",
+        "PUSH_REJECTED": "存放庫已變更，GitHub 拒絕了推送。稍後會再次同步。",
+        "TIMEOUT": "Git 回應時間過長。稍後會再次同步。",
+        "IMPORT_FAILED": "無法匯入下載的資料。你的本機資料未被變更。",
+        "GIT_FAILED": "Git 指令執行失敗。稍後會再次同步。",
+        "LOCKED": "另一個 Git 程序正在使用同步資料夾。稍後會再次同步。"
+      }
     }
   },
   "models": {
@@ -7411,5 +7529,30 @@
     "unavailable": "無法檢查此連結。請重試，或清空輸入欄以繼續。",
     "privacy": "目前的追蹤設定不支援創作者連結。請清空輸入欄以繼續。",
     "review": "您的連結已儲存，等待審核。"
+  },
+  "pasteSwap": {
+    "titleCleaned": "已貼上整理後的文字",
+    "titleEnhanced": "已貼上強化後的文字",
+    "rawPreview": "你說的是：{{text}}",
+    "pasteRaw": "貼上原話",
+    "pasteCleaned": "貼上整理後文字",
+    "copyRaw": "複製原話",
+    "copied": "已複製原話",
+    "hotkeyHint": "按 {{hotkey}} 切換",
+    "swapFailed": "無法切換文字。請改為複製你的原話。",
+    "notSwappable": {
+      "multilineTerminal": "終端機中無法切換多行文字。請改為複製你的原話。",
+      "tooLong": "文字太長，無法切換。請改為複製你的原話。",
+      "noTarget": "你聽寫的應用程式已不在。請改為複製你的原話。",
+      "unsupportedPlatform": "切換僅支援 Windows。請改為複製你的原話。",
+      "stale": "這次貼上已過太久，無法切換。",
+      "focusChanged": "焦點已移到其他視窗，因此未切換文字。請改為複製你的原話。"
+    }
+  },
+  "notices": {
+    "cleanupContext": {
+      "screenshotSkipped": "模型不接受截圖，因此這次整理未使用截圖。",
+      "learnedTerms": "已新增到字典：{{terms}}"
+    }
   }
 }

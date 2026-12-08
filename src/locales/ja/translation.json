@@ -3561,6 +3561,124 @@
         "done": "{{workspace}} は {{plan}} になりました。",
         "previewFailed": "新しい料金を読み込めませんでした。"
       }
+    },
+    "cleanupEnhance": {
+      "title": "あわせて強化",
+      "description": "クリーンアップモデルで、聞き間違えた語の修正、プロンプトの書き直し、入力先アプリに合わせた書式設定もあわせて行います。",
+      "enable": "あわせて強化",
+      "enableDescription": "画面やアプリのコンテキストを使って、名前・パス・専門用語を修正し、まとまりのない話し言葉を Claude Code、Codex、チャット欄向けのわかりやすいプロンプトに整え、入力先アプリに合わせて書式を整えます。",
+      "timeout": "強化のタイムアウト（秒）",
+      "timeoutDescription": "強化したクリーンアップを待つ時間です。これを過ぎると元の言葉を貼り付けます。コンテキストが大きい場合やスクリーンショットがある場合は時間がかかることがあります。",
+      "maxTokens": "最大出力トークン数",
+      "autoLearn": "修正した用語を学習",
+      "autoLearnDescription": "強化によってコンテキストから名前や用語が修正されたとき、その語をカスタム辞書に追加します。",
+      "pasteSwapNotice": "貼り付け後に元のテキストと整えたテキストを表示",
+      "pasteSwapNoticeDescription": "貼り付けのたびに元の言葉を短く表示し、ワンクリックで元の言葉に差し替えられます。",
+      "pasteSwapHotkey": "差し替えのショートカット",
+      "pasteSwapHotkeyHelp": "貼り付け後 15 秒間だけ有効です。空欄にするとクリックでのみ差し替えます。有効な間は、一部のキーボード配列で AltGr+Z が使えなくなることがあります。",
+      "cloudModeUnsupported": "「あわせて強化」は、ご自身の API キーまたはローカルモデルで動作します。OpenWhispr Cloud のクリーンアップでは使われません。",
+      "customPromptNote": "カスタムのクリーンアップ用プロンプトを使用しています。強化の指示はその後ろに追加されます。"
+    },
+    "cleanupContext": {
+      "title": "強化に使うコンテキスト",
+      "description": "「あわせて強化」がオンのとき、ディクテーションごとにクリーンアップモデルに渡す情報を選びます。",
+      "privacyNote": "コンテキストは伏せ字なしでそのままクリーンアップのプロバイダーに送信されます。パスワード欄は常に除外されます。送信したくないソースはオフにしてください。",
+      "policyBlocked": "組織のポリシーで画面キャプチャが許可されていないため、スクリーンショットはオフになっています。",
+      "unavailableUntilRestart": "コンテキストのソースを使うには OpenWhispr を再起動してください。",
+      "sources": {
+        "screenshot": {
+          "label": "アクティブウィンドウのスクリーンショット",
+          "description": "ショートカットを押した時点で、入力先のウィンドウだけをキャプチャします。"
+        },
+        "cursorText": {
+          "label": "カーソル周辺のテキスト",
+          "description": "フォーカス中の欄で選択しているテキストと、カーソル周辺のテキストです。"
+        },
+        "appInfo": {
+          "label": "アプリ名とウィンドウタイトル",
+          "description": "入力先のアプリとウィンドウのタイトルです。"
+        },
+        "recentDictations": {
+          "label": "最近のディクテーション",
+          "description": "ここ数分間の最新のディクテーションです。"
+        },
+        "claudeSession": {
+          "label": "Claude Code のセッション",
+          "description": "このコンピューター上の該当する Claude Code セッションの最後のメッセージです。"
+        },
+        "terminal": {
+          "label": "ターミナルの出力",
+          "description": "入力先のターミナルに表示されている最後の数行です。"
+        },
+        "history": {
+          "label": "OpenWhispr の履歴",
+          "description": "履歴にある元のテキストと整えたテキストの最近の組です。"
+        },
+        "git": {
+          "label": "Git の状態",
+          "description": "アクティブなリポジトリのブランチ、変更されたファイル名、最近のコミットのタイトルです。"
+        }
+      },
+      "limits": {
+        "claudeMessages": "Claude Code のメッセージ数",
+        "terminalLines": "ターミナルの行数",
+        "historyCount": "履歴の件数",
+        "recentCount": "最近のディクテーションの件数",
+        "recentMinutes": "最近のディクテーションの対象期間（分）",
+        "surroundingChars": "カーソル周辺の文字数",
+        "gitCommits": "最近のコミット数"
+      }
+    },
+    "cleanupAppProfiles": {
+      "title": "アプリ別プロファイル",
+      "description": "アプリごとに「あわせて強化」のオン・オフを切り替え、それぞれに独自の指示を追加できます。",
+      "add": "アプリを追加",
+      "remove": "削除",
+      "label": "名前",
+      "exe": "プログラムファイル",
+      "exePlaceholderHelp": "アプリのプログラムファイル名です。例: code.exe、windowsterminal.exe",
+      "titleIncludes": "ウィンドウタイトルに含まれる文字（任意）",
+      "enhance": "あわせて強化",
+      "enhanceInherit": "全体の設定に従う",
+      "enhanceOn": "オン",
+      "enhanceOff": "オフ",
+      "instructions": "指示",
+      "instructionsHelp": "このアプリに入力するとき、クリーンアップ用プロンプトに追加されます。最大 4,000 文字です。",
+      "empty": "アプリ別プロファイルはまだありません。",
+      "save": "保存",
+      "saved": "プロファイルを保存しました",
+      "invalidExe": "code.exe のようなプログラムファイル名を入力してください。"
+    },
+    "githubSync": {
+      "title": "GitHub データ同期",
+      "description": "履歴のテキスト、辞書、スニペット、ノート、設定を、ご自身の非公開 GitHub リポジトリにバックアップします。音声、API キー、サインイン用トークンは含まれません。",
+      "enable": "GitHub と同期",
+      "repoUrl": "リポジトリの URL",
+      "repoUrlHelp": "ご自身が所有する非公開リポジトリです。OpenWhispr はインストール済みの Git とその保存済み認証情報を使い、トークンは保存しません。",
+      "interval": "同期の間隔（分）",
+      "intervalHelp": "OpenWhispr の終了時にも同期します。",
+      "includeNotes": "ノートを含める",
+      "syncNow": "今すぐ同期",
+      "syncing": "同期中…",
+      "lastResult": "前回の同期",
+      "never": "なし",
+      "nextRun": "次回の同期: {{time}}",
+      "success": "同期しました",
+      "imported": "インポート: {{total}}",
+      "exported": "エクスポート: {{total}}",
+      "unavailableUntilRestart": "GitHub データ同期を使うには OpenWhispr を再起動してください。",
+      "errors": {
+        "GIT_MISSING": "Git がインストールされていないか、PATH にありません。Git をインストールしてから、もう一度お試しください。",
+        "NOT_CONFIGURED": "同期を始めるには、リポジトリの URL を入力してください。",
+        "INVALID_URL": "このリポジトリの URL は無効です。https://github.com/ のアドレスを使ってください。",
+        "AUTH_FAILED": "GitHub がサインインを拒否しました。Git に保存された認証情報を、gh auth login などで確認してください。",
+        "NETWORK": "GitHub に接続できませんでした。後でもう一度同期します。",
+        "PUSH_REJECTED": "リポジトリが変更されたため、GitHub がプッシュを拒否しました。後でもう一度同期します。",
+        "TIMEOUT": "Git の応答に時間がかかりすぎました。後でもう一度同期します。",
+        "IMPORT_FAILED": "ダウンロードしたデータをインポートできませんでした。ローカルのデータは変更されていません。",
+        "GIT_FAILED": "Git コマンドが失敗しました。後でもう一度同期します。",
+        "LOCKED": "別の Git プロセスが同期フォルダーを使用しています。後でもう一度同期します。"
+      }
     }
   },
   "models": {
@@ -7411,5 +7529,30 @@
     "unavailable": "リンクを確認できませんでした。もう一度お試しいただくか、入力欄を空にして続行してください。",
     "privacy": "現在のトラッキング設定ではクリエイターのリンクを利用できません。入力欄を空にして続行してください。",
     "review": "リンクを審査用に保存しました。"
+  },
+  "pasteSwap": {
+    "titleCleaned": "整えたテキストを貼り付けました",
+    "titleEnhanced": "強化したテキストを貼り付けました",
+    "rawPreview": "元の言葉: {{text}}",
+    "pasteRaw": "元の言葉を貼り付け",
+    "pasteCleaned": "整えたテキストを貼り付け",
+    "copyRaw": "元の言葉をコピー",
+    "copied": "元のテキストをコピーしました",
+    "hotkeyHint": "{{hotkey}} で差し替え",
+    "swapFailed": "テキストを差し替えられませんでした。元の言葉をコピーしてください。",
+    "notSwappable": {
+      "multilineTerminal": "ターミナルでは複数行のテキストを差し替えられません。元の言葉をコピーしてください。",
+      "tooLong": "このテキストは長すぎて差し替えられません。元の言葉をコピーしてください。",
+      "noTarget": "入力先のアプリが見つかりません。元の言葉をコピーしてください。",
+      "unsupportedPlatform": "差し替えは Windows でのみ使えます。元の言葉をコピーしてください。",
+      "stale": "この貼り付けは古すぎるため差し替えられません。",
+      "focusChanged": "別のウィンドウにフォーカスが移ったため、テキストは差し替えていません。元の言葉をコピーしてください。"
+    }
+  },
+  "notices": {
+    "cleanupContext": {
+      "screenshotSkipped": "モデルがスクリーンショットを受け付けなかったため、スクリーンショットなしでクリーンアップしました。",
+      "learnedTerms": "辞書に追加しました: {{terms}}"
+    }
   }
 }

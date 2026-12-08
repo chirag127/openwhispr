@@ -59,7 +59,7 @@ export const localProvider: InferenceProvider = {
     }
 
     const systemPrompt = config.systemPrompt || ctx.getSystemPrompt(agentName, config);
-    const userContent = config.systemPrompt ? text : wrapCleanupTranscript(text);
+    const userContent = config.systemPrompt ? text : wrapCleanupTranscript(text, config);
     const result = await window.electronAPI.processLocalReasoning(userContent, model, agentName, {
       ...config,
       systemPrompt,
