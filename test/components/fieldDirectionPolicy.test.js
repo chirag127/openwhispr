@@ -77,9 +77,18 @@ const EXPECTED_SHARED_FIELD_DIRECTIONS = {
   "src/components/notes/FolderNotesPopover.tsx": ["auto"],
   // Names, emails and teams typed in one field: a name may be in any script.
   "src/components/notes/UploadAudioView.tsx": ["auto"],
+  // Fork: a profile's label and window-title match inherit; the exe name is an LTR identifier.
+  "src/components/settings/CleanupAppProfilesSettings.tsx": ["inherit", "ltr", "inherit"],
+  // Fork: a numeric limit and a hotkey chord, both LTR.
+  "src/components/settings/CleanupEnhanceSettings.tsx": ["ltr", "ltr"],
   "src/components/settings/EnterpriseAudioSettings.tsx": ["ltr"],
   "src/components/settings/EnterpriseCheckoutDialog.tsx": ["inherit"],
+  // Fork: a repository URL, always LTR.
+  "src/components/settings/GitHubDataSyncSettings.tsx": ["ltr"],
   "src/components/settings/ProfileSection.tsx": ["auto", "ltr", "ltr", "ltr"],
+  // Fork: a model ID is an LTR identifier; prompt sections are prose in any script.
+  "src/components/settings/unifiedDictation/OnePassModelPicker.tsx": ["ltr"],
+  "src/components/settings/unifiedDictation/SectionedPromptEditor.tsx": ["auto"],
   // Teamspace search: names in any script.
   "src/components/settings/TeamSpacesPanel.tsx": ["auto"],
   "src/components/settings/WorkspaceDeveloperTab.tsx": ["auto"],
@@ -142,6 +151,8 @@ const EXPECTED_NATIVE_FIELD_DIRECTIONS = {
   "src/components/onboarding/UseCaseStep.tsx": ["auto"],
   "src/components/settings/billing/AddSeatsDialog.tsx": ["inherit"],
   "src/components/settings/ChatAgentSettings.tsx": ["auto"],
+  // Fork: per-app cleanup instructions inherit the page direction.
+  "src/components/settings/CleanupAppProfilesSettings.tsx": ["inherit"],
   // Feedback is prose in any script; the screenshot file picker is hidden.
   "src/components/settings/FeedbackForm.tsx": ["auto", "inherit"],
   "src/components/settings/ProfileSection.tsx": ["inherit"],

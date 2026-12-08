@@ -310,6 +310,68 @@ function isEnhanceTimeout(error) {
   );
 }
 
+// Fork: the prompt-free dictionary-echo retry's POST. It mirrors the upstream
+// request and response handling in processWithOpenAIAPI, kept separate so that
+// block stays as upstream wrote it. The retry never streams.
+async function postTranscriptionRetry({
+  endpoint,
+  request,
+  body,
+  signal,
+  errorContext,
+  requestsSegments,
+}) {
+  let response;
+  try {
+    response = await fetch(endpoint, {
+      method: "POST",
+      headers: request.headers,
+      body,
+      redirect: request.redirect === "error" ? "manual" : request.redirect,
+      signal,
+    });
+  } catch (err) {
+    throw asProviderError(err, errorContext);
+  }
+  if (response.type === "opaqueredirect") {
+    throw providerError(PROVIDER_ERROR_CODES.REDIRECTED, errorContext);
+  }
+  if (!response.ok) {
+    const errorText = await response.text();
+    logger.error(
+      "Transcription API error response",
+      { status: response.status, errorText: redactProviderBody(errorText) },
+      "transcription"
+    );
+    throw Object.assign(
+      providerHttpError({
+        ...errorContext,
+        status: response.status,
+        body: errorText,
+        headers: response.headers,
+      }),
+      batchTranscriptionHttpError(response.status, endpoint)
+    );
+  }
+  const rawText = await response.text();
+  let result;
+  try {
+    result = JSON.parse(rawText);
+  } catch (parseError) {
+    logger.error(
+      "Failed to parse JSON response",
+      { parseError: parseError.message, responseLength: rawText.length },
+      "transcription"
+    );
+    throw new Error(`Failed to parse API response: ${parseError.message}`);
+  }
+  if (requestsSegments) {
+    const spokenText = dropNoSpeechSegments(result);
+    if (spokenText !== result.text) result = { ...result, text: spokenText };
+  }
+  return result;
+}
+
 function createAssemblyAiAudioQueue(send) {
   const frames = [];
   let state = "pending";
@@ -5502,116 +5564,111 @@ class AudioManager {
         route.provider === "self-hosted"
           ? selfHostedSttRequest(getSettings().selfHostedSttHeaders?.dictation, headers)
           : { headers, redirect: "follow" };
-      // One POST and its response handling, shared by the prompt-free retry.
-      const postTranscription = async (body) => {
-        let response;
-        try {
-          response = await fetch(endpoint, {
-            method: "POST",
-            headers: request.headers,
-            body,
-            // Chromium reports a refused redirect as a network failure; "manual" returns it as a
-            // response, so it can be named.
-            redirect: request.redirect === "error" ? "manual" : request.redirect,
-            signal: requestController.signal,
-          });
-        } catch (err) {
-          throw asProviderError(err, providerErrorContext);
-        }
-        if (response.type === "opaqueredirect") {
-          throw providerError(PROVIDER_ERROR_CODES.REDIRECTED, providerErrorContext);
-        }
+      let response;
+      try {
+        response = await fetch(endpoint, {
+          method: "POST",
+          headers: request.headers,
+          body: formData,
+          // Chromium reports a refused redirect as a network failure; "manual" returns it as a
+          // response, so it can be named.
+          redirect: request.redirect === "error" ? "manual" : request.redirect,
+          signal: requestController.signal,
+        });
+      } catch (err) {
+        throw asProviderError(err, providerErrorContext);
+      }
+      if (response.type === "opaqueredirect") {
+        throw providerError(PROVIDER_ERROR_CODES.REDIRECTED, providerErrorContext);
+      }
 
-        const responseContentType = response.headers.get("content-type") || "";
+      const responseContentType = response.headers.get("content-type") || "";
 
-        logger.debug(
-          "Transcription API response received",
+      logger.debug(
+        "Transcription API response received",
+        {
+          status: response.status,
+          statusText: response.statusText,
+          contentType: responseContentType,
+          ok: response.ok,
+        },
+        "transcription"
+      );
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        logger.error(
+          "Transcription API error response",
           {
             status: response.status,
-            statusText: response.statusText,
-            contentType: responseContentType,
-            ok: response.ok,
+            errorText: redactProviderBody(errorText),
           },
           "transcription"
         );
+        throw Object.assign(
+          providerHttpError({
+            ...providerErrorContext,
+            status: response.status,
+            body: errorText,
+            headers: response.headers,
+          }),
+          batchTranscriptionHttpError(response.status, endpoint)
+        );
+      }
 
-        if (!response.ok) {
-          const errorText = await response.text();
+      let result;
+      const contentType = responseContentType;
+
+      if (shouldStream && contentType.includes("text/event-stream")) {
+        logger.debug("Processing streaming response", { contentType }, "transcription");
+        const streamedText = await this.readTranscriptionStream(response);
+        result = { text: streamedText };
+        logger.debug(
+          "Streaming response parsed",
+          {
+            hasText: !!streamedText,
+            textLength: streamedText?.length,
+          },
+          "transcription"
+        );
+      } else {
+        const rawText = await response.text();
+        try {
+          result = JSON.parse(rawText);
+        } catch (parseError) {
           logger.error(
-            "Transcription API error response",
+            "Failed to parse JSON response",
             {
-              status: response.status,
-              errorText: redactProviderBody(errorText),
+              parseError: parseError.message,
+              responseLength: rawText.length,
             },
             "transcription"
           );
-          throw Object.assign(
-            providerHttpError({
-              ...providerErrorContext,
-              status: response.status,
-              body: errorText,
-              headers: response.headers,
-            }),
-            batchTranscriptionHttpError(response.status, endpoint)
-          );
+          throw new Error(`Failed to parse API response: ${parseError.message}`);
         }
 
-        let result;
-        const contentType = responseContentType;
-
-        if (shouldStream && contentType.includes("text/event-stream")) {
-          logger.debug("Processing streaming response", { contentType }, "transcription");
-          const streamedText = await this.readTranscriptionStream(response);
-          result = { text: streamedText };
-          logger.debug(
-            "Streaming response parsed",
-            {
-              hasText: !!streamedText,
-              textLength: streamedText?.length,
-            },
-            "transcription"
-          );
-        } else {
-          const rawText = await response.text();
-          try {
-            result = JSON.parse(rawText);
-          } catch (parseError) {
-            logger.error(
-              "Failed to parse JSON response",
-              {
-                parseError: parseError.message,
-                responseLength: rawText.length,
-              },
+        if (requestsSegments) {
+          const spokenText = dropNoSpeechSegments(result);
+          if (spokenText !== result.text) {
+            logger.debug(
+              "Dropped no-speech segments",
+              { originalLength: result.text?.length, keptLength: spokenText?.length },
               "transcription"
             );
-            throw new Error(`Failed to parse API response: ${parseError.message}`);
+            result = { ...result, text: spokenText };
           }
-
-          if (requestsSegments) {
-            const spokenText = dropNoSpeechSegments(result);
-            if (spokenText !== result.text) {
-              logger.debug(
-                "Dropped no-speech segments",
-                { originalLength: result.text?.length, keptLength: spokenText?.length },
-                "transcription"
-              );
-              result = { ...result, text: spokenText };
-            }
-          }
-
-          logger.debug(
-            "Parsed transcription result",
-            {
-              hasText: !!result.text,
-              textLength: result.text?.length,
-              resultKeys: Object.keys(result),
-            },
-            "transcription"
-          );
         }
-        return result;
-      };
-      let result = await postTranscription(formData);
+
+        logger.debug(
+          "Parsed transcription result",
+          {
+            hasText: !!result.text,
+            textLength: result.text?.length,
+            resultKeys: Object.keys(result),
+          },
+          "transcription"
+        );
+      }
 
       requestController.signal.throwIfAborted();
       // Check for text - handle both empty string and missing field. ElevenLabs
@@ -5645,7 +5702,14 @@ class AudioManager {
           let retryText = null;
           try {
             formData.delete("prompt");
-            const retried = await postTranscription(formData);
+            const retried = await postTranscriptionRetry({
+              endpoint,
+              request,
+              body: formData,
+              signal: requestController.signal,
+              errorContext: providerErrorContext,
+              requestsSegments,
+            });
             throwIfRecordingCancelled(wasCancelled);
             requestController.signal.throwIfAborted();
             retryText = typeof retried?.text === "string" ? retried.text.trim() : "";
