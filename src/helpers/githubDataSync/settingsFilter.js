@@ -35,6 +35,7 @@ const SECRET_STORE_KEYS = [
   "bedrockSessionToken",
   "azureApiKey",
   "vertexApiKey",
+  "zoomScribeApiKey",
 ];
 
 // settingsStore.ts STALE_SECRET_LOCALSTORAGE_KEYS.
@@ -69,6 +70,7 @@ export const STALE_SECRET_LOCALSTORAGE_KEYS = [
   "bedrockSessionToken",
   "azureApiKey",
   "vertexApiKey",
+  "zoomScribeApiKey",
 ];
 
 export const SECRET_SETTING_KEYS = new Set([
