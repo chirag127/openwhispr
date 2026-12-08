@@ -1508,6 +1508,18 @@ export interface CleanupContextBundle {
   sourceStatus: Partial<Record<CleanupContextSource, CleanupContextSourceStatus>>;
 }
 
+// Fork-only: Unified dictation (one request per dictation). Output format is
+// locked by the engine's reply contract, so it has no override.
+export type OnePassPromptSectionId = "rules" | "enhance" | "audio" | "screenshot";
+export type OnePassPromptSections = Partial<Record<OnePassPromptSectionId, string>>;
+export type OnePassOutcome = "ok" | "fellBack" | "failed";
+/** The newest one-pass request's result: no content, only what the status line shows. */
+export interface OnePassLastResult {
+  at: number;
+  outcome: OnePassOutcome;
+  code: string | null;
+}
+
 export type PasteSwapRefusal =
   | "multiline-terminal"
   | "too-long"

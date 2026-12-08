@@ -168,6 +168,38 @@ async function detectServerType(base: string): Promise<void> {
   }
 }
 
+// Fork "Unified dictation": the token counts of an audio request, kept by its
+// requestId until its send record takes them. Counts only, never content.
+const MAX_REPORTED_USAGE = 20;
+const reportedUsage = new Map<
+  string,
+  { promptTokens: number | null; completionTokens: number | null; totalTokens: number | null }
+>();
+const tokenCount = (value: unknown): number | null =>
+  typeof value === "number" && Number.isFinite(value) ? value : null;
+
+function reportUsage(requestId: string, usage: any): void {
+  if (!usage || typeof usage !== "object") return;
+  reportedUsage.set(requestId, {
+    promptTokens: tokenCount(usage.prompt_tokens ?? usage.input_tokens),
+    completionTokens: tokenCount(usage.completion_tokens ?? usage.output_tokens),
+    totalTokens: tokenCount(usage.total_tokens),
+  });
+  while (reportedUsage.size > MAX_REPORTED_USAGE) {
+    reportedUsage.delete(reportedUsage.keys().next().value as string);
+  }
+}
+
+export function takeReportedUsage(requestId: string): {
+  promptTokens: number | null;
+  completionTokens: number | null;
+  totalTokens: number | null;
+} | null {
+  const usage = reportedUsage.get(requestId) ?? null;
+  reportedUsage.delete(requestId);
+  return usage;
+}
+
 export const openaiProvider: InferenceProvider = {
   id: "openai",
   supportsImages: true,
@@ -200,34 +232,51 @@ export const openaiProvider: InferenceProvider = {
     const imageDataUrl = config.screenContext
       ? `data:${config.screenContext.mediaType};base64,${config.screenContext.data}`
       : null;
+    const audioInput = config.audioInput?.data ? config.audioInput : null;
     // The Responses and Chat Completions APIs name image content parts differently.
+    // Fork: an audio request is chat-only: text, then input_audio, then the image.
     const buildMessages = (type: "responses" | "chat") =>
-      imageDataUrl
+      audioInput
         ? [
             { role: "system", content: systemPrompt },
             {
               role: "user",
               content: [
-                type === "responses"
-                  ? { type: "input_text", text: userContent }
-                  : { type: "text", text: userContent },
-                type === "responses"
-                  ? { type: "input_image", image_url: imageDataUrl }
-                  : { type: "image_url", image_url: { url: imageDataUrl } },
+                { type: "text", text: userContent },
+                {
+                  type: "input_audio",
+                  input_audio: { data: audioInput.data, format: audioInput.format },
+                },
+                ...(imageDataUrl ? [{ type: "image_url", image_url: { url: imageDataUrl } }] : []),
               ],
             },
           ]
-        : [
-            { role: "system", content: systemPrompt },
-            { role: "user", content: userContent },
-          ];
+        : imageDataUrl
+          ? [
+              { role: "system", content: systemPrompt },
+              {
+                role: "user",
+                content: [
+                  type === "responses"
+                    ? { type: "input_text", text: userContent }
+                    : { type: "text", text: userContent },
+                  type === "responses"
+                    ? { type: "input_image", image_url: imageDataUrl }
+                    : { type: "image_url", image_url: { url: imageDataUrl } },
+                ],
+              },
+            ]
+          : [
+              { role: "system", content: systemPrompt },
+              { role: "user", content: userContent },
+            ];
 
     const openAiBase = isOpenRouter
       ? API_ENDPOINTS.OPENROUTER_BASE
       : resolveConfiguredOpenAIBase(resolvedProvider, config.baseUrl);
     const dialect = detectEndpointDialect(openAiBase);
     // These endpoints speak Chat Completions only — no /responses probe needed.
-    const chatOnly = isOpenRouter || !!dialect || isGeminiOpenAIBase(openAiBase);
+    const chatOnly = isOpenRouter || !!dialect || isGeminiOpenAIBase(openAiBase) || !!audioInput;
     const endpointCandidates: Array<{ url: string; type: "responses" | "chat"; base: string }> = [];
     for (const base of getCustomBaseCandidates(resolvedProvider, config.baseUrl, openAiBase)) {
       if (chatOnly) {
@@ -270,6 +319,9 @@ export const openaiProvider: InferenceProvider = {
         textLength: text.length,
         hasApiKey: !!apiKey,
         apiKeyPreview: apiKey ? `${apiKey.substring(0, 8)}...` : "(none)",
+        hasAudio: !!audioInput,
+        audioBytes: audioInput?.data.length ?? 0,
+        hasImage: !!imageDataUrl,
       });
     }
 
@@ -278,7 +330,10 @@ export const openaiProvider: InferenceProvider = {
     const hasReasoningRoom =
       !isCustomEndpoint && getCloudModel(model)?.supportsTemperature === false;
 
-    const retryStrategy = createApiRetryStrategy();
+    const retryStrategy = {
+      ...createApiRetryStrategy(),
+      ...(typeof config.maxRetries === "number" ? { maxRetries: config.maxRetries } : {}),
+    };
     const { response, base: responseBase } = await withRetry(async () => {
       let lastError: Error | null = null;
       let lastRetryableError: Error | null = null;
@@ -336,22 +391,24 @@ export const openaiProvider: InferenceProvider = {
             });
           }
 
-          const res = await fetchWithParamFallback(
-            endpoint,
-            () =>
-              fetch(endpoint, {
-                method: "POST",
-                headers: {
-                  "Content-Type": "application/json",
-                  ...(apiKey ? { Authorization: `Bearer ${apiKey}` } : {}),
-                  ...openCodeHeaders,
-                },
-                body: JSON.stringify(requestBody),
-                signal: controller.signal,
-              }),
-            requestBody,
-            (details) => logger.logReasoning("OPENAI_PARAM_FALLBACK", { endpoint, ...details })
-          );
+          const send = () =>
+            fetch(endpoint, {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                ...(apiKey ? { Authorization: `Bearer ${apiKey}` } : {}),
+                ...openCodeHeaders,
+              },
+              body: JSON.stringify(requestBody),
+              signal: controller.signal,
+            });
+          // Fork: an audio request is never re-sent with params stripped; its
+          // 400 goes to the caller, whose fallback is the two-step path.
+          const res = audioInput
+            ? await send()
+            : await fetchWithParamFallback(endpoint, send, requestBody, (details) =>
+                logger.logReasoning("OPENAI_PARAM_FALLBACK", { endpoint, ...details })
+              );
 
           if (!res.ok) {
             const errorData = await res.json().catch(() => ({ error: res.statusText }));
@@ -444,6 +501,7 @@ export const openaiProvider: InferenceProvider = {
 
     const isResponsesApi = Array.isArray(response?.output);
     const isChatCompletions = Array.isArray(response?.choices);
+    if (audioInput && config.requestId) reportUsage(config.requestId, response?.usage);
 
     const responseIncomplete =
       response?.status === "incomplete" ||

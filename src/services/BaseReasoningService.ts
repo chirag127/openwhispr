@@ -56,6 +56,13 @@ export interface ReasoningConfig {
   appInstructions?: CleanupAppInstructions;
   /** Fork: replaces the non-streaming client deadline (an enhanced cleanup is slower). */
   requestTimeoutSeconds?: number;
+  /**
+   * Fork "Unified dictation": the recording as an OpenAI input_audio part
+   * (base64, no prefix). Only the openai provider sends it, on /chat/completions.
+   */
+  audioInput?: { data: string; format: string };
+  /** Fork: caps withRetry attempts (0 = one attempt), so a large upload is not re-sent. */
+  maxRetries?: number;
 }
 
 export abstract class BaseReasoningService {

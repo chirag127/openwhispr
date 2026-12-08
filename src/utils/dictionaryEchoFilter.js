@@ -229,6 +229,45 @@ export function stripTrailingDictionaryEcho(text, sentPrompt, dictionary) {
   return body.slice(0, tailStart).trimEnd();
 }
 
+// Fork: the hint terms a transcript's first sentence lists, when it reads as a
+// list of them (3+ delimited items, 2+ of them sent dictionary terms, 60%+).
+// A short whole-text echo of a long prompt trips no other guard: the share
+// check needs 70% of the prompt's words. Only a prompt-free retry can tell it
+// from real dictation of those terms, so callers re-ask rather than drop.
+const MIN_LISTED_ITEMS = 3;
+const MIN_LISTED_HITS = 2;
+const MIN_LISTED_SHARE = 0.6;
+
+const listedDictionaryTerms = (text, sentPrompt, dictionary) => {
+  if (typeof text !== "string" || typeof sentPrompt !== "string" || !Array.isArray(dictionary)) {
+    return [];
+  }
+  const first = text.trim().split(SENTENCE_BREAK_RE)[0] ?? "";
+  if (!PROMPT_DELIMITER_RE.test(first)) return [];
+  const sent = new Set(promptTerms(withoutScriptBias(sentPrompt)));
+  const dict = new Set(dictionary.filter((w) => typeof w === "string").flatMap(promptTerms));
+  const items = promptTerms(first);
+  const hits = items.filter((term) => sent.has(term) && dict.has(term));
+  if (items.length < MIN_LISTED_ITEMS || hits.length < MIN_LISTED_HITS) return [];
+  return hits.length / items.length >= MIN_LISTED_SHARE ? hits : [];
+};
+
+export function opensWithDictionaryList(text, sentPrompt, dictionary) {
+  return listedDictionaryTerms(text, sentPrompt, dictionary).length > 0;
+}
+
+// True when the prompt-free retry still says 2+ of the terms the original
+// listed: the speaker really dictated them, so the original spelling stays.
+export function retryRepeatsDictionaryList(original, retry, sentPrompt, dictionary) {
+  if (typeof retry !== "string") return false;
+  const listed = new Set(listedDictionaryTerms(original, sentPrompt, dictionary));
+  if (listed.size === 0) return false;
+  const spoken = ` ${normalize(retry)} `;
+  let repeated = 0;
+  for (const term of listed) if (spoken.includes(` ${term} `)) repeated++;
+  return repeated >= MIN_LISTED_HITS;
+}
+
 // A provider that never received the dictionary can't echo it back: the echo
 // check only applies when the outgoing payload actually carried dictionary
 // bias (Tinfoil's `prompt`, Mistral's `contextBias`, xAI/Gemini's `keyterms`).

@@ -114,6 +114,8 @@ import CleanupEnhanceSettings from "./settings/CleanupEnhanceSettings";
 import CleanupContextSourcesSettings from "./settings/CleanupContextSourcesSettings";
 import CleanupAppProfilesSettings from "./settings/CleanupAppProfilesSettings";
 import GitHubDataSyncSettings from "./settings/GitHubDataSyncSettings";
+import UnifiedDictationSettings from "./settings/UnifiedDictationSettings";
+import { UnifiedFallbackNotice } from "./settings/unifiedDictation/UnifiedFallbackDisclosure";
 import InferenceConfigEditor from "./settings/InferenceConfigEditor";
 import { MeetingTranscriptionPanel } from "./settings/MeetingSettings";
 import { UploadTranscriptionPanel } from "./settings/UploadSettings";
@@ -1248,6 +1250,12 @@ export default function SettingsPage({
     hideConfirmDialog,
     hideAlertDialog,
   } = useDialogs();
+  // Fork-only: Unified dictation folds the dictation STT settings away as its fallback.
+  const onePassDictation = useSettingsStore((s) => s.onePassDictation);
+  const openDictationCleanup = useCallback(
+    () => onNavigateToSection?.("llms", "dictationCleanup"),
+    [onNavigateToSection]
+  );
 
   const {
     useLocalWhisper,
@@ -4823,43 +4831,45 @@ EOF`,
             selectedTab={speechTab}
             onSelectTab={onSpeechTabChange}
             renderDictation={() => (
-              <div className="space-y-6">
-                <TranscriptionSection
-                  accountId={isSignedIn && !isOfflineAccount ? user?.id : undefined}
-                  isSignedIn={isSignedIn ?? false}
-                  cloudTranscriptionMode={cloudTranscriptionMode}
-                  setCloudTranscriptionMode={setCloudTranscriptionMode}
-                  useLocalWhisper={useLocalWhisper}
-                  setUseLocalWhisper={setUseLocalWhisper}
-                  updateTranscriptionSettings={updateTranscriptionSettings}
-                  cloudTranscriptionProvider={cloudTranscriptionProvider}
-                  setCloudTranscriptionProvider={setCloudTranscriptionProvider}
-                  cloudTranscriptionModel={cloudTranscriptionModel}
-                  setCloudTranscriptionModel={setCloudTranscriptionModel}
-                  localTranscriptionProvider={localTranscriptionProvider}
-                  setLocalTranscriptionProvider={setLocalTranscriptionProvider}
-                  whisperModel={whisperModel}
-                  setWhisperModel={setWhisperModel}
-                  parakeetModel={parakeetModel}
-                  setParakeetModel={setParakeetModel}
-                  cohereModel={cohereModel}
-                  setCohereModel={setCohereModel}
-                  cloudTranscriptionBaseUrl={cloudTranscriptionBaseUrl}
-                  setCloudTranscriptionBaseUrl={setCloudTranscriptionBaseUrl}
-                  transcriptionMode={transcriptionMode}
-                  setTranscriptionMode={setTranscriptionMode}
-                  remoteTranscriptionUrl={remoteTranscriptionUrl}
-                  setRemoteTranscriptionUrl={setRemoteTranscriptionUrl}
-                  remoteTranscriptionModel={remoteTranscriptionModel}
-                  setRemoteTranscriptionModel={setRemoteTranscriptionModel}
-                  showTranscriptionPreview={showTranscriptionPreview}
-                  setShowTranscriptionPreview={setShowTranscriptionPreview}
-                  toast={toast}
-                />
-                {transcriptionMode === "local" &&
-                  localTranscriptionProvider === "whisper" &&
-                  renderWhisperVadSettings()}
-              </div>
+              <UnifiedDictationSettings onOpenCleanup={openDictationCleanup}>
+                <div className="space-y-6">
+                  <TranscriptionSection
+                    accountId={isSignedIn && !isOfflineAccount ? user?.id : undefined}
+                    isSignedIn={isSignedIn ?? false}
+                    cloudTranscriptionMode={cloudTranscriptionMode}
+                    setCloudTranscriptionMode={setCloudTranscriptionMode}
+                    useLocalWhisper={useLocalWhisper}
+                    setUseLocalWhisper={setUseLocalWhisper}
+                    updateTranscriptionSettings={updateTranscriptionSettings}
+                    cloudTranscriptionProvider={cloudTranscriptionProvider}
+                    setCloudTranscriptionProvider={setCloudTranscriptionProvider}
+                    cloudTranscriptionModel={cloudTranscriptionModel}
+                    setCloudTranscriptionModel={setCloudTranscriptionModel}
+                    localTranscriptionProvider={localTranscriptionProvider}
+                    setLocalTranscriptionProvider={setLocalTranscriptionProvider}
+                    whisperModel={whisperModel}
+                    setWhisperModel={setWhisperModel}
+                    parakeetModel={parakeetModel}
+                    setParakeetModel={setParakeetModel}
+                    cohereModel={cohereModel}
+                    setCohereModel={setCohereModel}
+                    cloudTranscriptionBaseUrl={cloudTranscriptionBaseUrl}
+                    setCloudTranscriptionBaseUrl={setCloudTranscriptionBaseUrl}
+                    transcriptionMode={transcriptionMode}
+                    setTranscriptionMode={setTranscriptionMode}
+                    remoteTranscriptionUrl={remoteTranscriptionUrl}
+                    setRemoteTranscriptionUrl={setRemoteTranscriptionUrl}
+                    remoteTranscriptionModel={remoteTranscriptionModel}
+                    setRemoteTranscriptionModel={setRemoteTranscriptionModel}
+                    showTranscriptionPreview={showTranscriptionPreview}
+                    setShowTranscriptionPreview={setShowTranscriptionPreview}
+                    toast={toast}
+                  />
+                  {transcriptionMode === "local" &&
+                    localTranscriptionProvider === "whisper" &&
+                    renderWhisperVadSettings()}
+                </div>
+              </UnifiedDictationSettings>
             )}
             renderNoteRecording={() => (
               <div className="space-y-6">
@@ -4888,6 +4898,14 @@ EOF`,
             renderChatIntelligence={() => <ChatAgentSettings />}
             renderDictationCleanup={() => (
               <div className="space-y-6">
+                {/* Fork-only: a notice before the unchanged subtree, so nothing remounts. */}
+                {onePassDictation && (
+                  <UnifiedFallbackNotice
+                    text={t("settingsPage.unifiedDictation.managedNotice.cleanup")}
+                    actionLabel={t("settingsPage.unifiedDictation.managedNotice.open")}
+                    onAction={() => onNavigateToSection?.("speechToText", "dictation")}
+                  />
+                )}
                 <AiModelsSection
                   useCleanupModel={useCleanupModel}
                   setUseCleanupModel={(value) => {

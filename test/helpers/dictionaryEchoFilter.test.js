@@ -591,3 +591,65 @@ test("stripTrailingDictionaryEcho returns non-string input untouched", async () 
   assert.equal(stripTrailingDictionaryEcho(text, ["OpenWhispr", "n8n"], entries(prompt)), text);
   assert.equal(stripTrailingDictionaryEcho(text, prompt, undefined), text);
 });
+
+// Fork: a short whole-text echo of a long Whisper prompt (2026-12-07 incident:
+// Groq answered a 1.9 s clip with four of the 52 hint terms).
+const INCIDENT_DICTIONARY = [
+  "OpenWhispr",
+  "Electron",
+  "Vite",
+  "Playwright",
+  "renderer",
+  "Tailscale",
+  "Traefik",
+  "submodule",
+  "Defender",
+  "Sonar",
+  "Gemini",
+  "Hydrogen",
+];
+const INCIDENT_PROMPT = INCIDENT_DICTIONARY.join(", ");
+
+test("opensWithDictionaryList flags a transcript that opens with hint terms", async () => {
+  const { opensWithDictionaryList } = await import("../../src/utils/dictionaryEchoFilter.js");
+  const list = (text, prompt = INCIDENT_PROMPT) =>
+    opensWithDictionaryList(text, prompt, INCIDENT_DICTIONARY);
+
+  assert.equal(list(" Defender, Sonar, submodule, Pag."), true);
+  assert.equal(list("Electron, Vite, Playwright."), true);
+  assert.equal(list("Electron, renderer"), false, "two items is real dictation");
+  assert.equal(list("Defender, Sonar."), false);
+  assert.equal(list("Please rebase the branch today."), false, "no delimiter");
+  assert.equal(list("yes, no, maybe, dunno"), false, "no hint terms");
+  assert.equal(list("I use Electron, Vite and Playwright daily."), false);
+  // Only terms the request carried can be recited from it.
+  assert.equal(list("Defender, Sonar, submodule.", "OpenWhispr, Electron"), false);
+});
+
+test("opensWithDictionaryList ignores a leading Chinese script bias", async () => {
+  const { opensWithDictionaryList } = await import("../../src/utils/dictionaryEchoFilter.js");
+  const { getChineseScriptPromptBias } = await import("../../src/utils/chineseScript.js");
+  const prompt = `${getChineseScriptPromptBias("simplified")} ${INCIDENT_PROMPT}`;
+  assert.equal(
+    opensWithDictionaryList("Defender, Sonar, submodule.", prompt, INCIDENT_DICTIONARY),
+    true
+  );
+});
+
+test("opensWithDictionaryList returns false for non-string input", async () => {
+  const { opensWithDictionaryList } = await import("../../src/utils/dictionaryEchoFilter.js");
+  assert.equal(opensWithDictionaryList(null, INCIDENT_PROMPT, INCIDENT_DICTIONARY), false);
+  assert.equal(opensWithDictionaryList("a, b, c", null, INCIDENT_DICTIONARY), false);
+  assert.equal(opensWithDictionaryList("a, b, c", INCIDENT_PROMPT, undefined), false);
+});
+
+test("retryRepeatsDictionaryList counts the listed terms the prompt-free retry kept", async () => {
+  const { retryRepeatsDictionaryList } = await import("../../src/utils/dictionaryEchoFilter.js");
+  const repeats = (original, retry) =>
+    retryRepeatsDictionaryList(original, retry, INCIDENT_PROMPT, INCIDENT_DICTIONARY);
+
+  assert.equal(repeats("Defender, Sonar, submodule, Pag.", "Page."), false);
+  assert.equal(repeats("Electron, Vite, Playwright.", "Electron, Vite, Playwright."), true);
+  assert.equal(repeats("Electron, Vite, Playwright.", "Electron and veet."), false);
+  assert.equal(repeats("Defender, Sonar, submodule.", ""), false);
+});

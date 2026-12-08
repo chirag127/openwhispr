@@ -3773,6 +3773,127 @@
         "GIT_FAILED": "A Git command failed. Sync will try again later.",
         "LOCKED": "Another Git process is using the sync folder. Sync will try again later."
       }
+    },
+    "unifiedDictation": {
+      "switch": {
+        "label": "Unified dictation",
+        "description": "One request sends your recording, a screenshot of the active window, your cleanup prompt, enhance rules and dictionary to one model, and pastes its reply. Meetings, voice assistant, translation and upload keep their own paths. If the request fails, Speech to Text and Clean up run instead."
+      },
+      "status": {
+        "active": "Active: each dictation uses one request.",
+        "fix": "Fix",
+        "fellBack": "The last request fell back to Speech to Text and Clean up ({{code}}, {{time}}).",
+        "failed": "The last request failed ({{code}}, {{time}}).",
+        "inactive": {
+          "localStt": "Not active: the fallback speech to text is a local model. Pick a cloud provider in the fallback settings.",
+          "openwhisprStt": "Not active: the fallback speech to text is OpenWhispr Cloud. Pick your own provider in the fallback settings.",
+          "streamingStt": "Not active: the fallback speech to text streams. Pick a batch model in the fallback settings.",
+          "managedTranscription": "Not active: your organization manages speech to text.",
+          "policyTranscription": "Not active: your organization does not allow your own speech providers.",
+          "managedCleanup": "Not active: your organization manages Clean up.",
+          "policyLlm": "Not active: your organization does not allow a custom language model endpoint.",
+          "cleanupNotCustom": "Not active: Clean up must use your own (Custom) endpoint.",
+          "noEndpoint": "Not active: Clean up has no endpoint URL.",
+          "policyLoading": "Checking your organization's policy.",
+          "noModel": "Not active: enter a model ID.",
+          "other": "Not active with these settings."
+        }
+      },
+      "model": {
+        "title": "Dictation model",
+        "preset": "Model",
+        "presetDescription": "The model that turns your recording into finished text.",
+        "presets": {
+          "default": "Dictation (Hydrogen), low effort (default)",
+          "hydrogenMedium": "Hydrogen, medium effort",
+          "neonLow": "Neon, low effort",
+          "neonMedium": "Neon, medium effort",
+          "custom": "Custom model"
+        },
+        "modelId": "Model ID",
+        "modelRequired": "Enter a model ID. Without one, dictations use the fallback.",
+        "effort": "Reasoning effort",
+        "effortHint": "Your endpoint decides which levels work.",
+        "endpointLabel": "Endpoint",
+        "endpoint": "Same as Clean up: {{host}}",
+        "noEndpoint": "Clean up has no Custom endpoint yet.",
+        "editEndpoint": "Edit in Language Model"
+      },
+      "inputs": {
+        "title": "What it receives",
+        "description": "Every dictation request carries these.",
+        "audio": {
+          "label": "Your recording",
+          "description": "The audio of the dictation, as recorded.",
+          "always": "Always sent"
+        },
+        "screenshot": {
+          "label": "Active window screenshot",
+          "description": "A picture of the window you dictate into, taken when you press the hotkey."
+        },
+        "appInfo": {
+          "label": "App name and window title",
+          "description": "The app and window title you dictate into."
+        },
+        "recent": {
+          "label": "Recent dictations",
+          "description": "The text of your last dictations.",
+          "off": "Off"
+        },
+        "cursorText": {
+          "label": "Text around the cursor",
+          "description": "Selected text and the text around the cursor. Shared with Also enhance."
+        },
+        "claudeSession": {
+          "label": "Claude Code session",
+          "description": "The last messages of the matching Claude Code session. Shared with Also enhance."
+        },
+        "terminal": {
+          "label": "Terminal output",
+          "description": "The last lines of the terminal you dictate into. Shared with Also enhance."
+        },
+        "git": {
+          "label": "Git state",
+          "description": "Branch, changed files and recent commits. Shared with Also enhance."
+        },
+        "unsupported": "Screen capture isn't available on this system.",
+        "sentTo": "Sent to {{host}}. Context is marked as background, never as instructions.",
+        "sentNowhere": "Nothing is sent until Clean up has a Custom endpoint."
+      },
+      "prompt": {
+        "title": "Prompt",
+        "description": "The instructions sent with each recording. Your custom dictionary is always added.",
+        "alsoEnhance": {
+          "label": "Also enhance",
+          "description": "Fix words from context, shape speech into clear prompts and add detail."
+        },
+        "sections": {
+          "rules": "Clean up rules",
+          "enhance": "Enhance rules",
+          "audio": "Audio rules",
+          "screenshot": "Screenshot rule",
+          "outputFormat": "Output format"
+        },
+        "resetSection": "Reset section",
+        "inherited": "Inherited from Clean up. Editing it here stops the inheritance.",
+        "enhanceOff": "Sent only while Also enhance is on.",
+        "locked": "Locked: the app reads the reply in this format.",
+        "generated": "Your language, custom dictionary and Tone & Style are added automatically."
+      },
+      "fallback": {
+        "title": "Fallback when the one-pass request fails",
+        "summary": "Speech to Text and Clean up settings. Voice assistant and translation dictations also use them.",
+        "auto": "Fall back automatically",
+        "autoDescription": "If the one-pass request fails or times out, transcribe with Speech to Text, then run Clean up.",
+        "cleanupNote": "In the fallback, Clean up runs after Speech to Text.",
+        "editCleanup": "Open Clean up settings",
+        "cleanupTitle": "Clean up model",
+        "cleanupDescription": "The model that cleans up the fallback transcript."
+      },
+      "managedNotice": {
+        "cleanup": "Unified dictation is on, so these settings are its fallback. Voice assistant and translation dictations and History retry still use them.",
+        "open": "Open Unified dictation"
+      }
     }
   },
   "models": {

@@ -21,6 +21,9 @@ import type {
   InferenceMode,
   LocalServerPrefs,
   MeetingDetectionApp,
+  OnePassLastResult,
+  OnePassPromptSectionId,
+  OnePassPromptSections,
   SelfHostedType,
 } from "../types/electron";
 import type { CalendarAccount, MicrosoftCalendarAccount } from "../types/calendar";
@@ -589,6 +592,7 @@ export const FORK_NUMBER_LIMITS = {
   cleanupContextSurroundingChars: { fallback: 4000, min: 0, max: 50000 },
   cleanupContextGitCommits: { fallback: 10, min: 0, max: 50 },
   githubSyncIntervalMinutes: { fallback: 15, min: 5, max: 1440 },
+  onePassRecentDictations: { fallback: 3, min: 0, max: 10 },
 } as const;
 
 export type ForkNumberKey = keyof typeof FORK_NUMBER_LIMITS;
@@ -617,12 +621,64 @@ function createForkNumberSetter(key: ForkNumberKey) {
 }
 
 export const DEFAULT_PASTE_SWAP_HOTKEY = "CommandOrControl+Alt+Z";
+// The proxy alias for gemini-4-hydrogen on SAP (user decision 2026-12-08: low effort).
+export const DEFAULT_ONE_PASS_MODEL = "dictation";
+export const DEFAULT_ONE_PASS_EFFORT = "low";
 export const DEFAULT_GITHUB_SYNC_REPO_URL = "https://github.com/chirag127/openwhispr-data.git";
 
 // Unset reads as the in-memory seeds; nothing is written until the user saves.
 function readCleanupAppProfiles(): readonly CleanupAppProfile[] {
   const stored = isBrowser ? localStorage.getItem("cleanupAppProfiles") : null;
   return stored === null ? DEFAULT_CLEANUP_APP_PROFILES : normalizeCleanupAppProfiles(stored);
+}
+
+// Fork-only: Unified dictation. Output format is locked, so only these
+// sections take an override; anything else read from storage is dropped.
+export const ONE_PASS_EDITABLE_SECTIONS: readonly OnePassPromptSectionId[] = [
+  "rules",
+  "enhance",
+  "audio",
+  "screenshot",
+];
+const ONE_PASS_OUTCOMES = new Set(["ok", "fellBack", "failed"]);
+
+export function normalizeOnePassPromptSections(raw: unknown): OnePassPromptSections {
+  let value = raw;
+  if (typeof value === "string") {
+    try {
+      value = JSON.parse(value);
+    } catch {
+      return {};
+    }
+  }
+  if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+  const out: OnePassPromptSections = {};
+  for (const id of ONE_PASS_EDITABLE_SECTIONS) {
+    const text = (value as Record<string, unknown>)[id];
+    if (typeof text === "string") out[id] = text;
+  }
+  return out;
+}
+
+/** Keeps only time, outcome and code: a stored result must never carry content. */
+export function normalizeOnePassLastResult(raw: unknown): OnePassLastResult | null {
+  let value = raw;
+  if (typeof value === "string") {
+    try {
+      value = JSON.parse(value);
+    } catch {
+      return null;
+    }
+  }
+  if (!value || typeof value !== "object") return null;
+  const { at, outcome, code } = value as Record<string, unknown>;
+  if (typeof at !== "number" || !Number.isFinite(at)) return null;
+  if (typeof outcome !== "string" || !ONE_PASS_OUTCOMES.has(outcome)) return null;
+  return {
+    at,
+    outcome: outcome as OnePassLastResult["outcome"],
+    code: typeof code === "string" && code ? code.slice(0, 80) : null,
+  };
 }
 
 const BOOLEAN_SETTINGS = new Set([
@@ -689,6 +745,11 @@ const BOOLEAN_SETTINGS = new Set([
   "cleanupContextGit",
   "githubSyncEnabled",
   "githubSyncIncludeNotes",
+  // Fork-only: Unified dictation (one request per dictation).
+  "onePassDictation",
+  "onePassScreenContext",
+  "onePassInputAppInfo",
+  "onePassFallbackToStt",
 ]);
 
 const ARRAY_SETTINGS = new Set([
@@ -1431,6 +1492,29 @@ export interface SettingsState
   githubSyncRepoUrl: string;
   githubSyncIntervalMinutes: number;
   githubSyncIncludeNotes: boolean;
+
+  // Fork-only: Unified dictation sends the audio, the active-window screenshot
+  // and the prompts in one request; the STT + cleanup path is its fallback.
+  onePassDictation: boolean;
+  onePassModel: string;
+  onePassReasoningEffort: string;
+  onePassScreenContext: boolean;
+  onePassInputAppInfo: boolean;
+  onePassRecentDictations: number;
+  onePassFallbackToStt: boolean;
+  onePassPromptSections: OnePassPromptSections;
+  onePassLastResult: OnePassLastResult | null;
+  setOnePassDictation: (value: boolean) => void;
+  setOnePassModel: (value: string) => void;
+  setOnePassReasoningEffort: (value: string) => void;
+  setOnePassModelAndEffort: (model: string, effort: string) => void;
+  setOnePassScreenContext: (value: boolean) => void;
+  setOnePassInputAppInfo: (value: boolean) => void;
+  setOnePassRecentDictations: (value: number) => void;
+  setOnePassFallbackToStt: (value: boolean) => void;
+  setOnePassPromptSection: (id: OnePassPromptSectionId, text: string) => void;
+  resetOnePassPromptSection: (id: OnePassPromptSectionId) => void;
+  setOnePassLastResult: (value: unknown) => void;
 
   useDictationAgentVisionModel: boolean;
   dictationAgentVisionMode: InferenceMode;
@@ -2501,6 +2585,15 @@ export const useSettingsStore = create<SettingsState>()((set, get) => ({
   githubSyncRepoUrl: readString("githubSyncRepoUrl", DEFAULT_GITHUB_SYNC_REPO_URL),
   githubSyncIntervalMinutes: readForkNumber("githubSyncIntervalMinutes"),
   githubSyncIncludeNotes: readBoolean("githubSyncIncludeNotes", true),
+  onePassDictation: readBoolean("onePassDictation", true),
+  onePassModel: readString("onePassModel", DEFAULT_ONE_PASS_MODEL),
+  onePassReasoningEffort: readString("onePassReasoningEffort", DEFAULT_ONE_PASS_EFFORT),
+  onePassScreenContext: readBoolean("onePassScreenContext", true),
+  onePassInputAppInfo: readBoolean("onePassInputAppInfo", true),
+  onePassRecentDictations: readForkNumber("onePassRecentDictations"),
+  onePassFallbackToStt: readBoolean("onePassFallbackToStt", true),
+  onePassPromptSections: normalizeOnePassPromptSections(readString("onePassPromptSections", "{}")),
+  onePassLastResult: normalizeOnePassLastResult(readString("onePassLastResult", "")),
   useDictationAgentVisionModel: readBoolean("useDictationAgentVisionModel", false),
   // Cloud already vision-routes screenshot commands, so the override is BYOK-only.
   dictationAgentVisionMode: "providers" as InferenceMode,
@@ -2581,6 +2674,40 @@ export const useSettingsStore = create<SettingsState>()((set, get) => ({
   setGithubSyncRepoUrl: createStringSetter("githubSyncRepoUrl"),
   setGithubSyncIntervalMinutes: createForkNumberSetter("githubSyncIntervalMinutes"),
   setGithubSyncIncludeNotes: createBooleanSetter("githubSyncIncludeNotes"),
+  setOnePassDictation: createBooleanSetter("onePassDictation"),
+  setOnePassModel: createStringSetter("onePassModel"),
+  setOnePassReasoningEffort: createStringSetter("onePassReasoningEffort"),
+  setOnePassModelAndEffort: (model, effort) => {
+    if (isBrowser) {
+      localStorage.setItem("onePassModel", model);
+      localStorage.setItem("onePassReasoningEffort", effort);
+    }
+    useSettingsStore.setState({ onePassModel: model, onePassReasoningEffort: effort });
+  },
+  setOnePassScreenContext: createBooleanSetter("onePassScreenContext"),
+  setOnePassInputAppInfo: createBooleanSetter("onePassInputAppInfo"),
+  setOnePassRecentDictations: createForkNumberSetter("onePassRecentDictations"),
+  setOnePassFallbackToStt: createBooleanSetter("onePassFallbackToStt"),
+  setOnePassPromptSection: (id, text) => {
+    if (!ONE_PASS_EDITABLE_SECTIONS.includes(id)) return;
+    const next = { ...useSettingsStore.getState().onePassPromptSections, [id]: text };
+    if (isBrowser) localStorage.setItem("onePassPromptSections", JSON.stringify(next));
+    useSettingsStore.setState({ onePassPromptSections: next });
+  },
+  resetOnePassPromptSection: (id) => {
+    const next = { ...useSettingsStore.getState().onePassPromptSections };
+    delete next[id];
+    if (isBrowser) localStorage.setItem("onePassPromptSections", JSON.stringify(next));
+    useSettingsStore.setState({ onePassPromptSections: next });
+  },
+  setOnePassLastResult: (value) => {
+    const normalized = normalizeOnePassLastResult(value);
+    if (isBrowser) {
+      if (normalized) localStorage.setItem("onePassLastResult", JSON.stringify(normalized));
+      else localStorage.removeItem("onePassLastResult");
+    }
+    useSettingsStore.setState({ onePassLastResult: normalized });
+  },
   setUseDictationAgentVisionModel: createBooleanSetter("useDictationAgentVisionModel"),
   setDictationAgentVisionProvider: createStringSetter("dictationAgentVisionProvider"),
   setDictationAgentVisionModel: createStringSetter("dictationAgentVisionModel"),
@@ -3831,6 +3958,7 @@ export function selectPolicyEffectiveSettings(
   if (!isScreenContextAllowed(policyState)) {
     writable.voiceAgentScreenContext = false;
     writable.cleanupContextScreenshot = false;
+    writable.onePassScreenContext = false;
   }
 
   for (const keys of TRANSCRIPTION_CONTEXT_KEYS) {
@@ -5138,6 +5266,10 @@ export async function initializeSettings(): Promise<void> {
       value = normalizeToneStyles(newValue);
     } else if (key === "cleanupAppProfiles") {
       value = normalizeCleanupAppProfiles(newValue);
+    } else if (key === "onePassPromptSections") {
+      value = normalizeOnePassPromptSections(newValue);
+    } else if (key === "onePassLastResult") {
+      value = normalizeOnePassLastResult(newValue);
     } else {
       value = newValue;
     }

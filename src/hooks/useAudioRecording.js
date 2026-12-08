@@ -26,6 +26,7 @@ import { UPGRADE_PROMPT_TARGET } from "../helpers/settingsTargets.js";
 import { needsSttConfigBeforeStart } from "../helpers/sttConfigPolicy";
 import { FOURIER_PREFERENCE_PREFIX } from "../helpers/fourierPilotSelection";
 import { holdsAudioUntilConnected, isByokAssemblyAiStream } from "../helpers/transcriptionFallback";
+import { screenContextProtectionWanted } from "../helpers/onePassDictation";
 import {
   effectiveLocalHistoryEnabled,
   isAgentAllowed,
@@ -1462,11 +1463,11 @@ export const useAudioRecording = (toast, options = {}) => {
 
     // Keep overlay content protection in sync with the screen-context setting
     // so the dictation pill stays out of captures (survives window recreation).
-    window.electronAPI.setScreenContextEnabled?.(getSettings().voiceAgentScreenContext);
+    window.electronAPI.setScreenContextEnabled?.(screenContextProtectionWanted(getSettings()));
     // A policy refresh can flip the effective screen-context value mid-session;
     // re-sync overlay content protection when it does.
     const unsubscribePolicy = usePolicyStore.subscribe(() => {
-      window.electronAPI.setScreenContextEnabled?.(getSettings().voiceAgentScreenContext);
+      window.electronAPI.setScreenContextEnabled?.(screenContextProtectionWanted(getSettings()));
     });
     const stopIfRecordingOwnerChanged = () => {
       const attempt = recordingAttemptRef.current;

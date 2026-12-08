@@ -3679,6 +3679,127 @@
         "GIT_FAILED": "Git 指令執行失敗。稍後會再次同步。",
         "LOCKED": "另一個 Git 程序正在使用同步資料夾。稍後會再次同步。"
       }
+    },
+    "unifiedDictation": {
+      "switch": {
+        "label": "統一聽寫",
+        "description": "一次請求就把你的錄音、目前視窗的截圖、清理提示詞、增強規則和字典傳送給一個模型，並貼上它的回覆。會議、語音助理、翻譯和上傳維持各自的流程。請求失敗時，改為執行語音轉文字和清理。"
+      },
+      "status": {
+        "active": "已啟用：每次聽寫只用一次請求。",
+        "fix": "修正",
+        "fellBack": "上一次請求已改用語音轉文字和清理（{{code}}，{{time}}）。",
+        "failed": "上一次請求失敗（{{code}}，{{time}}）。",
+        "inactive": {
+          "localStt": "未啟用：備用語音轉文字是本機模型。請在備用設定中選擇雲端服務商。",
+          "openwhisprStt": "未啟用：備用語音轉文字是 OpenWhispr Cloud。請在備用設定中選擇你自己的服務商。",
+          "streamingStt": "未啟用：備用語音轉文字使用串流。請在備用設定中選擇批次模型。",
+          "managedTranscription": "未啟用：你的組織管理語音轉文字。",
+          "policyTranscription": "未啟用：你的組織不允許使用自己的語音服務商。",
+          "managedCleanup": "未啟用：你的組織管理清理。",
+          "policyLlm": "未啟用：你的組織不允許自訂語言模型端點。",
+          "cleanupNotCustom": "未啟用：清理必須使用你自己的（自訂）端點。",
+          "noEndpoint": "未啟用：清理沒有端點網址。",
+          "policyLoading": "正在檢查你所屬組織的政策。",
+          "noModel": "未啟用：請輸入模型 ID。",
+          "other": "目前設定下未啟用。"
+        }
+      },
+      "model": {
+        "title": "聽寫模型",
+        "preset": "模型",
+        "presetDescription": "把錄音變成完成文字的模型。",
+        "presets": {
+          "default": "聽寫（Hydrogen），低推理強度（預設）",
+          "hydrogenMedium": "Hydrogen，中等推理強度",
+          "neonLow": "Neon，低推理強度",
+          "neonMedium": "Neon，中等推理強度",
+          "custom": "自訂模型"
+        },
+        "modelId": "模型 ID",
+        "modelRequired": "請輸入模型 ID。沒有它，聽寫會走備用流程。",
+        "effort": "推理強度",
+        "effortHint": "可用的等級由你的端點決定。",
+        "endpointLabel": "端點",
+        "endpoint": "與清理相同：{{host}}",
+        "noEndpoint": "清理還沒有自訂端點。",
+        "editEndpoint": "在語言模型中編輯"
+      },
+      "inputs": {
+        "title": "傳送的內容",
+        "description": "每次聽寫請求都會包含這些內容。",
+        "audio": {
+          "label": "你的錄音",
+          "description": "聽寫的原始錄音。",
+          "always": "一律傳送"
+        },
+        "screenshot": {
+          "label": "目前視窗截圖",
+          "description": "按下快速鍵時，對你正在輸入的視窗擷取的圖片。"
+        },
+        "appInfo": {
+          "label": "應用程式名稱和視窗標題",
+          "description": "你正在輸入的應用程式和視窗標題。"
+        },
+        "recent": {
+          "label": "最近的聽寫",
+          "description": "你最近幾次聽寫的文字。",
+          "off": "關閉"
+        },
+        "cursorText": {
+          "label": "游標附近的文字",
+          "description": "選取的文字和游標附近的文字。與「同時增強」共用。"
+        },
+        "claudeSession": {
+          "label": "Claude Code 工作階段",
+          "description": "相符的 Claude Code 工作階段中的最新訊息。與「同時增強」共用。"
+        },
+        "terminal": {
+          "label": "終端機輸出",
+          "description": "你正在輸入的終端機的最後幾行。與「同時增強」共用。"
+        },
+        "git": {
+          "label": "Git 狀態",
+          "description": "分支、已變更的檔案和最近的提交。與「同時增強」共用。"
+        },
+        "unsupported": "此系統不支援螢幕擷取。",
+        "sentTo": "傳送到 {{host}}。內容脈絡標記為背景資訊，絕不作為指令。",
+        "sentNowhere": "在清理設定自訂端點之前，不會傳送任何內容。"
+      },
+      "prompt": {
+        "title": "提示詞",
+        "description": "每段錄音附帶的指令。你的字典一律會加入。",
+        "alsoEnhance": {
+          "label": "同時增強",
+          "description": "依內容脈絡修正字詞，把口語整理成清楚的提示詞，並補充細節。"
+        },
+        "sections": {
+          "rules": "清理規則",
+          "enhance": "增強規則",
+          "audio": "音訊規則",
+          "screenshot": "截圖規則",
+          "outputFormat": "輸出格式"
+        },
+        "resetSection": "重設此區段",
+        "inherited": "沿用清理的內容。在這裡編輯後就不再沿用。",
+        "enhanceOff": "只在「同時增強」開啟時傳送。",
+        "locked": "已鎖定：應用程式依此格式讀取回覆。",
+        "generated": "你的語言、字典和語氣與風格會自動加入。"
+      },
+      "fallback": {
+        "title": "單次請求失敗時的備用方案",
+        "summary": "語音轉文字和清理設定。語音助理和翻譯聽寫也會使用它們。",
+        "auto": "自動改用備用方案",
+        "autoDescription": "單次請求失敗或逾時時，先用語音轉文字轉寫，再執行清理。",
+        "cleanupNote": "在備用流程中，清理會在語音轉文字之後執行。",
+        "editCleanup": "開啟清理設定",
+        "cleanupTitle": "清理模型",
+        "cleanupDescription": "清理備用轉寫文字的模型。"
+      },
+      "managedNotice": {
+        "cleanup": "統一聽寫已開啟，因此這些設定是它的備用方案。語音助理和翻譯聽寫以及歷史紀錄中的重試仍會使用它們。",
+        "open": "開啟統一聽寫"
+      }
     }
   },
   "models": {

@@ -92,6 +92,8 @@ import {
   isLlmSelectionAllowed,
   isLocalChoiceRefusal,
   isLocalModelAllowedByPolicy,
+  isModeAllowedByPolicy,
+  isProviderAllowedByPolicy,
   isScreenContextAllowed,
   isTranscriptionContextAllowed,
   isTranscriptionSelectionAllowed,
@@ -168,7 +170,31 @@ import {
 } from "./dictationAgentInference";
 import { providerSupportsImages } from "../services/ai/inferenceProviders";
 import { resolveDictationTranslationInference } from "./dictationTranslationInference";
-import { resolvePrompt, appendScreenContextSuffix } from "../config/prompts";
+import {
+  resolvePrompt,
+  appendScreenContextSuffix,
+  appendCleanupSuffixes,
+  getCleanupSystemPrompt,
+} from "../config/prompts";
+import { buildEnhanceContextBlock } from "../config/prompts/enhance";
+import { buildOnePassSystemPrompt, buildOnePassUserText } from "../config/prompts/onePass";
+import { cancelRequest, trackRequest } from "../services/ai/requestCancellation";
+import { takeReportedUsage } from "../services/ai/inferenceProviders/openai";
+import {
+  ONE_PASS_MAX_AUDIO_BYTES,
+  audioFormatForMime,
+  blobToBase64,
+  onePassCaptureOptions,
+  onePassEffortFor,
+  onePassError,
+  onePassErrorCode,
+  onePassFallbackAllowed,
+  onePassIneligibleReason,
+  onePassMaxTokens,
+  onePassModelFor,
+  onePassTimeoutSeconds,
+  parseOnePassReply,
+} from "./onePassDictation";
 import { resolveDictationToneStyle } from "../config/toneStyle";
 import {
   buildCleanupEnhanceConfig,
@@ -187,7 +213,9 @@ import {
   dictionaryEchoError,
   matchesDictionaryPrompt,
   isSingleKeytermUtterance,
+  opensWithDictionaryList,
   payloadSendsDictionaryBias,
+  retryRepeatsDictionaryList,
   stripTrailingDictionaryEcho,
 } from "../utils/dictionaryEchoFilter.js";
 import {
@@ -1414,10 +1442,23 @@ class AudioManager {
     this.enhanceContextPromise = null;
     this.enhanceContextRequested = false;
     const settings = getSettings();
-    if (!settings.useCleanupModel || isCloudCleanupMode()) return;
-    const options = cleanupContextCaptureOptions(readCleanupEnhanceSettings(settings), {
-      screenContextAllowed: isScreenContextAllowed(usePolicyStore.getState()),
-    });
+    // Fork "Unified dictation" also needs the active window's screenshot and
+    // identity, whatever Clean up's enhance is set to, when it can run at all.
+    // Size is judged per recording; 1 byte stands in until the audio exists.
+    const onePass = this._onePassIneligibleReason(settings, 1) === null;
+    if (!onePass && (!settings.useCleanupModel || isCloudCleanupMode())) return;
+    const screenContextAllowed = isScreenContextAllowed(usePolicyStore.getState());
+    const enhanceSettings = readCleanupEnhanceSettings(settings);
+    let options = cleanupContextCaptureOptions(enhanceSettings, { screenContextAllowed });
+    if (onePass) {
+      options = onePassCaptureOptions(options, {
+        limits: enhanceSettings.limits,
+        screenshotWanted: settings.onePassScreenContext !== false,
+        screenAllowed: screenContextAllowed,
+        appInfo: settings.onePassInputAppInfo !== false,
+        recentDictations: Number(settings.onePassRecentDictations ?? 0),
+      });
+    }
     if (!options) return;
     this.enhanceContextRequested = true;
     const capture = window.electronAPI?.captureCleanupContext;
@@ -2827,6 +2868,13 @@ class AudioManager {
         if (!isSignedIn) throw cloudSignInRequiredError();
         activeModel = "openwhispr-cloud";
         result = await this.processWithOpenWhisprCloud(audioBlob, metadata, wasCancelled);
+      } else if (settings.onePassDictation === true) {
+        // Fork "Unified dictation": one request, or the two-step path below.
+        ({ activeModel, result } = await this._processOnePassDictation(
+          audioBlob,
+          metadata,
+          wasCancelled
+        ));
       } else {
         activeModel = this.getTranscriptionModel();
         result = await this.processWithOpenAIAPI(audioBlob, metadata, wasCancelled);
@@ -2887,7 +2935,11 @@ class AudioManager {
       const roundTripDurationMs = Math.round(performance.now() - pipelineStart);
 
       const timingData = {
-        mode: useLocalWhisper ? `local-${localProvider}` : "cloud",
+        mode: useLocalWhisper
+          ? `local-${localProvider}`
+          : result?.source === "onepass-reasoned"
+            ? "onepass"
+            : "cloud",
         model: activeModel,
         audioDurationMs: metadata.durationSeconds
           ? Math.round(metadata.durationSeconds * 1000)
@@ -4733,6 +4785,321 @@ class AudioManager {
     };
   }
 
+  // Why this dictation cannot take the one-pass route, or null (fork).
+  _onePassIneligibleReason(settings, audioBytes) {
+    const policyState = usePolicyStore.getState();
+    return onePassIneligibleReason({
+      settings,
+      voiceAgentRequested: !!this.voiceAgentRequested,
+      translationRequested: !!this.translationRequested,
+      managedCleanupKind: getManagedScopeResolution(
+        "dictationCleanup",
+        settings.enterpriseSetupMode
+      )?.kind,
+      policy: {
+        llmProvidersAllowed: isModeAllowedByPolicy(policyState, "llm", "providers"),
+        customProviderAllowed: isProviderAllowedByPolicy(policyState, "llm", "custom"),
+        transcriptionProvidersAllowed: isModeAllowedByPolicy(
+          policyState,
+          "transcription",
+          "providers"
+        ),
+      },
+      audioBytes,
+    });
+  }
+
+  // Fork "Unified dictation": the one-pass request when this dictation can take
+  // it, else (or when it fails) the two-step path: speech to text, then cleanup.
+  async _processOnePassDictation(audioBlob, metadata = {}, wasCancelled = neverCancelled) {
+    const settings = getSettings();
+    const reason = this._onePassIneligibleReason(settings, audioBlob?.size ?? 0);
+    const twoStep = async () => ({
+      activeModel: this.getTranscriptionModel(),
+      result: await this.processWithOpenAIAPI(audioBlob, metadata, wasCancelled),
+    });
+    if (reason) {
+      logger.info("One-pass dictation not used", { reason }, "transcription");
+      if (reason === "tooLarge") this._setOnePassLastResult("fellBack", "ONE_PASS_TOO_LARGE");
+      return twoStep();
+    }
+
+    const clientTranscriptionId = crypto.randomUUID();
+    // consumeToneStyle and consumeEnhanceContext are single-use: the fallback
+    // cleanup gets the same captures back.
+    const saved = {
+      tone: this.toneStylePromise,
+      enhance: this.enhanceContextPromise,
+      enhanceRequested: this.enhanceContextRequested,
+    };
+    try {
+      const result = await this.processWithOnePass(audioBlob, metadata, wasCancelled, {
+        clientTranscriptionId,
+      });
+      this._setOnePassLastResult("ok", null);
+      return { activeModel: onePassModelFor(settings), result };
+    } catch (error) {
+      const code = onePassErrorCode(error);
+      const cancelled = wasCancelled();
+      if (
+        !onePassFallbackAllowed(error, {
+          cancelled,
+          fallbackEnabled: settings.onePassFallbackToStt !== false,
+          isPolicyRefusal: isTranscriptionPolicyRefusal,
+        })
+      ) {
+        // Silence is a working request, not a failure of the status line.
+        if (!cancelled) {
+          this._setOnePassLastResult(code === "NO_SPEECH_DETECTED" ? "ok" : "failed", code);
+        }
+        throw error;
+      }
+      logger.warn(
+        "One-pass dictation failed; using speech to text and cleanup",
+        { code },
+        "transcription"
+      );
+      this._setOnePassLastResult("fellBack", code);
+      this.toneStylePromise = saved.tone;
+      this.enhanceContextPromise = saved.enhance;
+      this.enhanceContextRequested = saved.enhanceRequested;
+      this.pendingEnhanced = false;
+      const fallback = await twoStep();
+      return {
+        activeModel: fallback.activeModel,
+        result: {
+          ...fallback.result,
+          clientTranscriptionId: fallback.result?.clientTranscriptionId || clientTranscriptionId,
+        },
+      };
+    }
+  }
+
+  // Content-free status for the Unified dictation page: when, how, which code.
+  _setOnePassLastResult(outcome, code) {
+    const value = { at: Date.now(), outcome, code: code ?? null };
+    this.onePassLastResult = value;
+    const store = settingsStoreModule.useSettingsStore?.getState?.();
+    if (typeof store?.setOnePassLastResult === "function") {
+      store.setOnePassLastResult(value);
+      return;
+    }
+    try {
+      window.localStorage?.setItem("onePassLastResult", JSON.stringify(value));
+    } catch {}
+  }
+
+  // One request: audio + active-window screenshot + cleanup, enhance and
+  // dictionary prompt; the reply's cleaned text is pasted. Throws for the
+  // caller's fallback; logs and the send record's log lines are content-free.
+  async processWithOnePass(audioBlob, metadata = {}, wasCancelled = neverCancelled, opts = {}) {
+    throwIfRecordingCancelled(wasCancelled);
+    const startedAt = performance.now();
+    const settings = getSettings();
+    const model = onePassModelFor(settings);
+    const effort = onePassEffortFor(settings);
+    const requestId = crypto.randomUUID();
+    this._onePassRequestId = requestId;
+    const release = trackRequest(requestId);
+    const record = {
+      transcriptionId: null,
+      clientTranscriptionId: opts.clientTranscriptionId ?? null,
+      model,
+      effort,
+      systemPrompt: "",
+      userText: "",
+      hasAudio: false,
+      audioBytes: 0,
+      audioMime: null,
+      screenshotDataUrl: null,
+      sections: [],
+      tokens: null,
+      timings: { captureMs: 0, requestMs: 0, totalMs: 0 },
+      outcome: "failed",
+    };
+    try {
+      const audioPromise = this._onePassAudio(audioBlob, metadata, settings);
+      const [audio, bundle, toneStyle] = await Promise.all([
+        audioPromise,
+        this.enhanceContextRequested ? this.consumeEnhanceContext() : null,
+        this.consumeToneStyle(),
+      ]);
+      this.enhanceContextRequested = false;
+      throwIfRecordingCancelled(wasCancelled);
+      record.timings.captureMs = Math.round(performance.now() - startedAt);
+      Object.assign(record, { hasAudio: true, audioBytes: audio.bytes, audioMime: audio.mime });
+
+      const shot = bundle?.screenshot;
+      const image =
+        settings.onePassScreenContext !== false &&
+        isScreenContextAllowed(usePolicyStore.getState()) &&
+        typeof shot?.data === "string" &&
+        shot.data &&
+        shot.mediaType
+          ? { mediaType: shot.mediaType, data: shot.data }
+          : null;
+      const enhanceSettings = readCleanupEnhanceSettings(settings);
+      const enhanceConfig = buildCleanupEnhanceConfig({
+        enhanceSettings,
+        captured: !!bundle,
+        bundle,
+        imageAllowed: !!image,
+        applyMaxTokens: false,
+      });
+      const { language, cleanupScript } = this.getEffectiveCleanupLanguageContext(settings);
+      const agentName = getAgentName();
+      const customDictionary = getLlmDictionaryWords(settings, { includeTriggers: true });
+      const overrides = settings.onePassPromptSections ?? {};
+      // An edited Rules section replaces the cleanup base text; the language,
+      // dictionary and Tone & Style lines are still added after it.
+      const cleanupPrompt =
+        typeof overrides.rules === "string"
+          ? appendCleanupSuffixes(
+              overrides.rules.replace(/\{\{agentName\}\}/g, agentName?.trim() || "Assistant"),
+              {
+                customDictionary,
+                language,
+                uiLanguage: settings.uiLanguage || "en",
+                toneStyle,
+                cleanupScript,
+              }
+            )
+          : getCleanupSystemPrompt(
+              agentName,
+              customDictionary,
+              language,
+              settings.uiLanguage || "en",
+              toneStyle,
+              cleanupScript
+            );
+      const { systemPrompt, sections } = buildOnePassSystemPrompt({
+        cleanupPrompt,
+        enhance: !!enhanceConfig.enhance,
+        appInstructions: enhanceConfig.appInstructions ?? null,
+        hasScreenshot: !!image,
+        overrides,
+      });
+      const contextBlock = enhanceConfig.enhance
+        ? buildEnhanceContextBlock(enhanceConfig.enhanceContext)
+        : "";
+      const userText = buildOnePassUserText(contextBlock);
+      Object.assign(record, {
+        systemPrompt,
+        userText,
+        screenshotDataUrl: image ? `data:${image.mediaType};base64,${image.data}` : null,
+        sections: [
+          ...sections,
+          ...(contextBlock ? [{ name: "context", chars: contextBlock.length }] : []),
+        ],
+      });
+
+      const durationSeconds = metadata.durationSeconds ?? 0;
+      logger.info(
+        "One-pass dictation request",
+        {
+          audioBytes: audio.bytes,
+          audioFormat: audio.format,
+          hasScreenshot: !!image,
+          imageBytes: image?.data.length ?? 0,
+          enhance: !!enhanceConfig.enhance,
+          hasContext: !!contextBlock,
+          hasTone: !!toneStyle,
+          systemPromptLength: systemPrompt.length,
+        },
+        "transcription"
+      );
+      const requestStart = performance.now();
+      const reply = await ReasoningService.processText(userText, model, agentName, {
+        systemPrompt,
+        audioInput: { data: audio.data, format: audio.format },
+        ...(image ? { screenContext: image } : {}),
+        inferenceScope: "dictationCleanup",
+        temperature: 0,
+        disableThinking: false,
+        reasoningEffort: effort || undefined,
+        requireCompleteOutput: true,
+        maxTokens: onePassMaxTokens(durationSeconds),
+        requestTimeoutSeconds: onePassTimeoutSeconds(durationSeconds),
+        maxRetries: 0,
+        requestId,
+      });
+      record.timings.requestMs = Math.round(performance.now() - requestStart);
+      throwIfRecordingCancelled(wasCancelled);
+
+      const parsed = parseOnePassReply(reply);
+      if (!parsed) throw onePassError("ONE_PASS_BAD_REPLY");
+      if (!parsed.transcript && !parsed.cleaned) {
+        record.outcome = "noSpeech";
+        throw Object.assign(new Error("No audio detected"), { code: "NO_SPEECH_DETECTED" });
+      }
+      const transcript = parsed.transcript || parsed.cleaned;
+      let text = parsed.cleaned || transcript;
+      if (!preservesSnippetExpansions(transcript, text, settings.snippets)) text = transcript;
+      if (enhanceConfig.enhance) {
+        this.pendingEnhanced = true;
+        if (parsed.correctedTerms.length > 0) {
+          try {
+            this._createTermLearner(transcript)?.(parsed.correctedTerms, text);
+          } catch {}
+        }
+      }
+      record.outcome = "ok";
+      return {
+        success: true,
+        text: await this.finalizeChineseScript(text, settings, { afterCleanup: true }),
+        rawText: parsed.transcript || null,
+        source: "onepass-reasoned",
+        clientTranscriptionId: opts.clientTranscriptionId,
+        timings: {
+          transcriptionProcessingDurationMs: record.timings.requestMs,
+          reasoningProcessingDurationMs: record.timings.requestMs,
+        },
+      };
+    } catch (error) {
+      if (record.outcome === "failed") record.outcome = wasCancelled() ? "cancelled" : "failed";
+      record.errorCode = onePassErrorCode(error);
+      throw error;
+    } finally {
+      release();
+      if (this._onePassRequestId === requestId) this._onePassRequestId = null;
+      record.tokens = takeReportedUsage(requestId);
+      record.timings.totalMs = Math.round(performance.now() - startedAt);
+      logger.info(
+        "One-pass dictation result",
+        { outcome: record.outcome, code: record.errorCode ?? null, ...record.timings },
+        "transcription"
+      );
+      if (record.hasAudio) this._saveOnePassSendRecord(record);
+    }
+  }
+
+  // The local "What was sent" record; the inspector's main side stores it.
+  _saveOnePassSendRecord(record) {
+    const save = window.electronAPI?.saveSendRecord;
+    if (typeof save !== "function") return;
+    Promise.resolve()
+      .then(() => save(record))
+      .catch(() => logger.debug("One-pass send record not saved", {}, "transcription"));
+  }
+
+  // The recording as input_audio: WebM as recorded, WAV when forced or when the
+  // proxy takes no such format (the PCM tap's WAV when there is one).
+  async _onePassAudio(audioBlob, metadata, settings) {
+    let blob = audioBlob;
+    let format = audioFormatForMime(blob.type);
+    if (settings.onePassForceWav === true || !format) {
+      blob = metadata.rawWav ?? (await convertToWav(audioBlob));
+      format = "wav";
+    }
+    if (blob.size > ONE_PASS_MAX_AUDIO_BYTES) throw onePassError("ONE_PASS_TOO_LARGE");
+    return {
+      data: await blobToBase64(blob),
+      format,
+      mime: blob.type || `audio/${format}`,
+      bytes: blob.size,
+    };
+  }
+
   // Personal words first, then the active workspace's shared words; no snippet
   // triggers, which are phrases rather than terms.
   getCustomDictionaryArray() {
@@ -5135,111 +5502,116 @@ class AudioManager {
         route.provider === "self-hosted"
           ? selfHostedSttRequest(getSettings().selfHostedSttHeaders?.dictation, headers)
           : { headers, redirect: "follow" };
-      let response;
-      try {
-        response = await fetch(endpoint, {
-          method: "POST",
-          headers: request.headers,
-          body: formData,
-          // Chromium reports a refused redirect as a network failure; "manual" returns it as a
-          // response, so it can be named.
-          redirect: request.redirect === "error" ? "manual" : request.redirect,
-          signal: requestController.signal,
-        });
-      } catch (err) {
-        throw asProviderError(err, providerErrorContext);
-      }
-      if (response.type === "opaqueredirect") {
-        throw providerError(PROVIDER_ERROR_CODES.REDIRECTED, providerErrorContext);
-      }
-
-      const responseContentType = response.headers.get("content-type") || "";
-
-      logger.debug(
-        "Transcription API response received",
-        {
-          status: response.status,
-          statusText: response.statusText,
-          contentType: responseContentType,
-          ok: response.ok,
-        },
-        "transcription"
-      );
-
-      if (!response.ok) {
-        const errorText = await response.text();
-        logger.error(
-          "Transcription API error response",
-          {
-            status: response.status,
-            errorText: redactProviderBody(errorText),
-          },
-          "transcription"
-        );
-        throw Object.assign(
-          providerHttpError({
-            ...providerErrorContext,
-            status: response.status,
-            body: errorText,
-            headers: response.headers,
-          }),
-          batchTranscriptionHttpError(response.status, endpoint)
-        );
-      }
-
-      let result;
-      const contentType = responseContentType;
-
-      if (shouldStream && contentType.includes("text/event-stream")) {
-        logger.debug("Processing streaming response", { contentType }, "transcription");
-        const streamedText = await this.readTranscriptionStream(response);
-        result = { text: streamedText };
-        logger.debug(
-          "Streaming response parsed",
-          {
-            hasText: !!streamedText,
-            textLength: streamedText?.length,
-          },
-          "transcription"
-        );
-      } else {
-        const rawText = await response.text();
+      // One POST and its response handling, shared by the prompt-free retry.
+      const postTranscription = async (body) => {
+        let response;
         try {
-          result = JSON.parse(rawText);
-        } catch (parseError) {
+          response = await fetch(endpoint, {
+            method: "POST",
+            headers: request.headers,
+            body,
+            // Chromium reports a refused redirect as a network failure; "manual" returns it as a
+            // response, so it can be named.
+            redirect: request.redirect === "error" ? "manual" : request.redirect,
+            signal: requestController.signal,
+          });
+        } catch (err) {
+          throw asProviderError(err, providerErrorContext);
+        }
+        if (response.type === "opaqueredirect") {
+          throw providerError(PROVIDER_ERROR_CODES.REDIRECTED, providerErrorContext);
+        }
+
+        const responseContentType = response.headers.get("content-type") || "";
+
+        logger.debug(
+          "Transcription API response received",
+          {
+            status: response.status,
+            statusText: response.statusText,
+            contentType: responseContentType,
+            ok: response.ok,
+          },
+          "transcription"
+        );
+
+        if (!response.ok) {
+          const errorText = await response.text();
           logger.error(
-            "Failed to parse JSON response",
+            "Transcription API error response",
             {
-              parseError: parseError.message,
-              responseLength: rawText.length,
+              status: response.status,
+              errorText: redactProviderBody(errorText),
             },
             "transcription"
           );
-          throw new Error(`Failed to parse API response: ${parseError.message}`);
+          throw Object.assign(
+            providerHttpError({
+              ...providerErrorContext,
+              status: response.status,
+              body: errorText,
+              headers: response.headers,
+            }),
+            batchTranscriptionHttpError(response.status, endpoint)
+          );
         }
 
-        if (requestsSegments) {
-          const spokenText = dropNoSpeechSegments(result);
-          if (spokenText !== result.text) {
-            logger.debug(
-              "Dropped no-speech segments",
-              { originalLength: result.text?.length, keptLength: spokenText?.length },
+        let result;
+        const contentType = responseContentType;
+
+        if (shouldStream && contentType.includes("text/event-stream")) {
+          logger.debug("Processing streaming response", { contentType }, "transcription");
+          const streamedText = await this.readTranscriptionStream(response);
+          result = { text: streamedText };
+          logger.debug(
+            "Streaming response parsed",
+            {
+              hasText: !!streamedText,
+              textLength: streamedText?.length,
+            },
+            "transcription"
+          );
+        } else {
+          const rawText = await response.text();
+          try {
+            result = JSON.parse(rawText);
+          } catch (parseError) {
+            logger.error(
+              "Failed to parse JSON response",
+              {
+                parseError: parseError.message,
+                responseLength: rawText.length,
+              },
               "transcription"
             );
-            result = { ...result, text: spokenText };
+            throw new Error(`Failed to parse API response: ${parseError.message}`);
           }
-        }
 
-        logger.debug(
-          "Parsed transcription result",
-          {
-            hasText: !!result.text,
-            textLength: result.text?.length,
-            resultKeys: Object.keys(result),
-          },
-          "transcription"
-        );
-      }
+          if (requestsSegments) {
+            const spokenText = dropNoSpeechSegments(result);
+            if (spokenText !== result.text) {
+              logger.debug(
+                "Dropped no-speech segments",
+                { originalLength: result.text?.length, keptLength: spokenText?.length },
+                "transcription"
+              );
+              result = { ...result, text: spokenText };
+            }
+          }
+
+          logger.debug(
+            "Parsed transcription result",
+            {
+              hasText: !!result.text,
+              textLength: result.text?.length,
+              resultKeys: Object.keys(result),
+            },
+            "transcription"
+          );
+        }
+        return result;
+      };
+      let result = await postTranscription(formData);
 
       requestController.signal.throwIfAborted();
       // Check for text - handle both empty string and missing field. ElevenLabs
@@ -5255,6 +5627,60 @@ class AudioManager {
           )
         ) {
           throw dictionaryEchoError();
+        }
+        // Fork: a short whole-text echo of a long prompt ("Defender, Sonar,
+        // submodule") trips no guard above. Re-ask without the prompt and let
+        // the retry decide, as the local whisper.cpp path does.
+        const echoDictionary = this.getCustomDictionaryArray();
+        if (
+          sendsDictionary &&
+          formData.has("prompt") &&
+          !shouldStream &&
+          !usesKeywords &&
+          model !== "orukeet-v0.1.0" &&
+          opensWithDictionaryList(result.text, sentDictionaryPrompt, echoDictionary)
+        ) {
+          const retryStart = performance.now();
+          const initialText = result.text;
+          let retryText = null;
+          try {
+            formData.delete("prompt");
+            const retried = await postTranscription(formData);
+            throwIfRecordingCancelled(wasCancelled);
+            requestController.signal.throwIfAborted();
+            retryText = typeof retried?.text === "string" ? retried.text.trim() : "";
+          } catch (retryError) {
+            if (
+              wasCancelled() ||
+              requestController.signal.aborted ||
+              retryError?.name === "AbortError" ||
+              isTranscriptionPolicyRefusal(retryError)
+            ) {
+              throw retryError;
+            }
+          }
+          const keepsInitial =
+            retryText === null ||
+            retryRepeatsDictionaryList(
+              initialText,
+              retryText,
+              sentDictionaryPrompt,
+              echoDictionary
+            );
+          logger.info(
+            "BYOK dictionary-prompt recovery attempt",
+            {
+              retryDurationMs: Math.round(performance.now() - retryStart),
+              promptLength: sentDictionaryPrompt?.length ?? 0,
+              initialTextLength: initialText.length,
+              retryFailed: retryText === null,
+              retryTextLength: retryText?.length ?? 0,
+              recovered: !keepsInitial,
+            },
+            "transcription"
+          );
+          if (retryText === "") throw dictionaryEchoError();
+          if (!keepsInitial) result = { ...result, text: retryText };
         }
         timings.transcriptionProcessingDurationMs = Math.round(performance.now() - apiCallStart);
         const rawText = this.stripTrailingDictionaryEcho(
@@ -7009,6 +7435,8 @@ class AudioManager {
     this._cancelPendingStreamingFinal?.();
     this._assemblyAiAudioQueue?.cancel();
     ReasoningService.cancelAllRequests();
+    // cancelAllRequests never reaches a requestId-tracked fetch (fork one-pass).
+    if (this._onePassRequestId) cancelRequest(this._onePassRequestId);
     window.electronAPI?.cancelCloudTranscription?.();
     this._activeTranscriptionAbortController?.abort();
     this._activeTranscriptionAbortController = null;

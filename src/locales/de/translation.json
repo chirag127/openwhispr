@@ -3773,6 +3773,127 @@
         "GIT_FAILED": "Ein Git-Befehl ist fehlgeschlagen. Die Synchronisierung wird später erneut versucht.",
         "LOCKED": "Ein anderer Git-Prozess verwendet den Synchronisierungsordner. Die Synchronisierung wird später erneut versucht."
       }
+    },
+    "unifiedDictation": {
+      "switch": {
+        "label": "Einheitliches Diktat",
+        "description": "Eine Anfrage sendet deine Aufnahme, einen Screenshot des aktiven Fensters, deinen Bereinigungs-Prompt, die Verbesserungsregeln und dein Wörterbuch an ein Modell und fügt dessen Antwort ein. Meetings, Sprachassistent, Übersetzung und Upload bleiben bei ihren eigenen Wegen. Schlägt die Anfrage fehl, laufen stattdessen Spracherkennung und Bereinigung."
+      },
+      "status": {
+        "active": "Aktiv: Jedes Diktat nutzt eine Anfrage.",
+        "fix": "Beheben",
+        "fellBack": "Die letzte Anfrage ist auf Spracherkennung und Bereinigung ausgewichen ({{code}}, {{time}}).",
+        "failed": "Die letzte Anfrage ist fehlgeschlagen ({{code}}, {{time}}).",
+        "inactive": {
+          "localStt": "Nicht aktiv: Die Ersatz-Spracherkennung ist ein lokales Modell. Wähle in den Ersatzeinstellungen einen Cloud-Anbieter.",
+          "openwhisprStt": "Nicht aktiv: Die Ersatz-Spracherkennung ist OpenWhispr Cloud. Wähle in den Ersatzeinstellungen einen eigenen Anbieter.",
+          "streamingStt": "Nicht aktiv: Die Ersatz-Spracherkennung streamt. Wähle in den Ersatzeinstellungen ein Batch-Modell.",
+          "managedTranscription": "Nicht aktiv: Deine Organisation verwaltet die Spracherkennung.",
+          "policyTranscription": "Nicht aktiv: Deine Organisation erlaubt keine eigenen Sprachanbieter.",
+          "managedCleanup": "Nicht aktiv: Deine Organisation verwaltet die Bereinigung.",
+          "policyLlm": "Nicht aktiv: Deine Organisation erlaubt keinen eigenen Sprachmodell-Endpunkt.",
+          "cleanupNotCustom": "Nicht aktiv: Die Bereinigung muss deinen eigenen (benutzerdefinierten) Endpunkt nutzen.",
+          "noEndpoint": "Nicht aktiv: Die Bereinigung hat keine Endpunkt-URL.",
+          "policyLoading": "Die Richtlinie deiner Organisation wird geprüft.",
+          "noModel": "Nicht aktiv: Gib eine Modell-ID ein.",
+          "other": "Mit diesen Einstellungen nicht aktiv."
+        }
+      },
+      "model": {
+        "title": "Diktiermodell",
+        "preset": "Modell",
+        "presetDescription": "Das Modell, das deine Aufnahme in fertigen Text verwandelt.",
+        "presets": {
+          "default": "Diktat (Hydrogen), geringer Aufwand (Standard)",
+          "hydrogenMedium": "Hydrogen, mittlerer Aufwand",
+          "neonLow": "Neon, geringer Aufwand",
+          "neonMedium": "Neon, mittlerer Aufwand",
+          "custom": "Eigenes Modell"
+        },
+        "modelId": "Modell-ID",
+        "modelRequired": "Gib eine Modell-ID ein. Ohne sie nutzen Diktate den Ersatzweg.",
+        "effort": "Denkaufwand",
+        "effortHint": "Dein Endpunkt bestimmt, welche Stufen funktionieren.",
+        "endpointLabel": "Endpunkt",
+        "endpoint": "Wie bei der Bereinigung: {{host}}",
+        "noEndpoint": "Die Bereinigung hat noch keinen benutzerdefinierten Endpunkt.",
+        "editEndpoint": "Unter Sprachmodell bearbeiten"
+      },
+      "inputs": {
+        "title": "Was es erhält",
+        "description": "Jede Diktatanfrage enthält diese Angaben.",
+        "audio": {
+          "label": "Deine Aufnahme",
+          "description": "Der Ton des Diktats, so wie er aufgenommen wurde.",
+          "always": "Immer gesendet"
+        },
+        "screenshot": {
+          "label": "Screenshot des aktiven Fensters",
+          "description": "Ein Bild des Fensters, in das du diktierst, aufgenommen beim Drücken des Tastenkürzels."
+        },
+        "appInfo": {
+          "label": "App-Name und Fenstertitel",
+          "description": "Die App und der Fenstertitel, in die du diktierst."
+        },
+        "recent": {
+          "label": "Letzte Diktate",
+          "description": "Der Text deiner letzten Diktate.",
+          "off": "Aus"
+        },
+        "cursorText": {
+          "label": "Text um den Cursor",
+          "description": "Markierter Text und der Text um den Cursor. Gemeinsam mit „Auch verbessern“."
+        },
+        "claudeSession": {
+          "label": "Claude-Code-Sitzung",
+          "description": "Die letzten Nachrichten der passenden Claude-Code-Sitzung. Gemeinsam mit „Auch verbessern“."
+        },
+        "terminal": {
+          "label": "Terminalausgabe",
+          "description": "Die letzten Zeilen des Terminals, in das du diktierst. Gemeinsam mit „Auch verbessern“."
+        },
+        "git": {
+          "label": "Git-Status",
+          "description": "Branch, geänderte Dateien und letzte Commits. Gemeinsam mit „Auch verbessern“."
+        },
+        "unsupported": "Bildschirmaufnahme ist auf diesem System nicht verfügbar.",
+        "sentTo": "Gesendet an {{host}}. Kontext ist als Hintergrund markiert, nie als Anweisung.",
+        "sentNowhere": "Nichts wird gesendet, bis die Bereinigung einen benutzerdefinierten Endpunkt hat."
+      },
+      "prompt": {
+        "title": "Anweisungen",
+        "description": "Die Anweisungen, die mit jeder Aufnahme gesendet werden. Dein Wörterbuch wird immer hinzugefügt.",
+        "alsoEnhance": {
+          "label": "Auch verbessern",
+          "description": "Wörter aus dem Kontext korrigieren, Sprache zu klaren Prompts formen und Details ergänzen."
+        },
+        "sections": {
+          "rules": "Bereinigungsregeln",
+          "enhance": "Verbesserungsregeln",
+          "audio": "Audioregeln",
+          "screenshot": "Screenshot-Regel",
+          "outputFormat": "Ausgabeformat"
+        },
+        "resetSection": "Abschnitt zurücksetzen",
+        "inherited": "Von der Bereinigung übernommen. Eine Änderung hier beendet die Übernahme.",
+        "enhanceOff": "Wird nur gesendet, solange „Auch verbessern“ an ist.",
+        "locked": "Gesperrt: Die App liest die Antwort in diesem Format.",
+        "generated": "Deine Sprache, dein Wörterbuch und Ton & Stil werden automatisch hinzugefügt."
+      },
+      "fallback": {
+        "title": "Ersatz, wenn die Einzelanfrage fehlschlägt",
+        "summary": "Einstellungen für Spracherkennung und Bereinigung. Sprachassistent- und Übersetzungsdiktate nutzen sie ebenfalls.",
+        "auto": "Automatisch ausweichen",
+        "autoDescription": "Schlägt die Einzelanfrage fehl oder dauert zu lange, transkribiert die Spracherkennung und danach läuft die Bereinigung.",
+        "cleanupNote": "Im Ersatzweg läuft die Bereinigung nach der Spracherkennung.",
+        "editCleanup": "Bereinigungseinstellungen öffnen",
+        "cleanupTitle": "Bereinigungsmodell",
+        "cleanupDescription": "Das Modell, das das Ersatz-Transkript bereinigt."
+      },
+      "managedNotice": {
+        "cleanup": "Einheitliches Diktat ist an, daher sind diese Einstellungen sein Ersatz. Sprachassistent- und Übersetzungsdiktate sowie „Erneut versuchen“ im Verlauf nutzen sie weiterhin.",
+        "open": "Einheitliches Diktat öffnen"
+      }
     }
   },
   "models": {

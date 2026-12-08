@@ -3679,6 +3679,127 @@
         "GIT_FAILED": "Git 命令执行失败。稍后会再次同步。",
         "LOCKED": "另一个 Git 进程正在使用同步文件夹。稍后会再次同步。"
       }
+    },
+    "unifiedDictation": {
+      "switch": {
+        "label": "统一听写",
+        "description": "一次请求就把你的录音、当前窗口的截图、清理提示词、增强规则和词典发送给一个模型，并粘贴它的回复。会议、语音助手、翻译和上传保持各自的流程。请求失败时，改为运行语音转文字和清理。"
+      },
+      "status": {
+        "active": "已启用：每次听写只用一次请求。",
+        "fix": "修复",
+        "fellBack": "上一次请求已改用语音转文字和清理（{{code}}，{{time}}）。",
+        "failed": "上一次请求失败（{{code}}，{{time}}）。",
+        "inactive": {
+          "localStt": "未启用：备用语音转文字是本地模型。请在备用设置中选择云端服务商。",
+          "openwhisprStt": "未启用：备用语音转文字是 OpenWhispr Cloud。请在备用设置中选择你自己的服务商。",
+          "streamingStt": "未启用：备用语音转文字使用流式传输。请在备用设置中选择批量模型。",
+          "managedTranscription": "未启用：你的组织管理语音转文字。",
+          "policyTranscription": "未启用：你的组织不允许使用自己的语音服务商。",
+          "managedCleanup": "未启用：你的组织管理清理。",
+          "policyLlm": "未启用：你的组织不允许自定义语言模型端点。",
+          "cleanupNotCustom": "未启用：清理必须使用你自己的（自定义）端点。",
+          "noEndpoint": "未启用：清理没有端点网址。",
+          "policyLoading": "正在检查你所在组织的策略。",
+          "noModel": "未启用：请输入模型 ID。",
+          "other": "当前设置下未启用。"
+        }
+      },
+      "model": {
+        "title": "听写模型",
+        "preset": "模型",
+        "presetDescription": "把录音变成成品文字的模型。",
+        "presets": {
+          "default": "听写（Hydrogen），低推理强度（默认）",
+          "hydrogenMedium": "Hydrogen，中等推理强度",
+          "neonLow": "Neon，低推理强度",
+          "neonMedium": "Neon，中等推理强度",
+          "custom": "自定义模型"
+        },
+        "modelId": "模型 ID",
+        "modelRequired": "请输入模型 ID。没有它，听写会走备用流程。",
+        "effort": "推理强度",
+        "effortHint": "可用的级别由你的端点决定。",
+        "endpointLabel": "端点",
+        "endpoint": "与清理相同：{{host}}",
+        "noEndpoint": "清理还没有自定义端点。",
+        "editEndpoint": "在语言模型中编辑"
+      },
+      "inputs": {
+        "title": "发送的内容",
+        "description": "每次听写请求都会包含这些内容。",
+        "audio": {
+          "label": "你的录音",
+          "description": "听写的原始录音。",
+          "always": "始终发送"
+        },
+        "screenshot": {
+          "label": "当前窗口截图",
+          "description": "按下快捷键时，对你正在输入的窗口截取的图片。"
+        },
+        "appInfo": {
+          "label": "应用名称和窗口标题",
+          "description": "你正在输入的应用和窗口标题。"
+        },
+        "recent": {
+          "label": "最近的听写",
+          "description": "你最近几次听写的文字。",
+          "off": "关闭"
+        },
+        "cursorText": {
+          "label": "光标附近的文字",
+          "description": "选中的文字和光标附近的文字。与“同时增强”共用。"
+        },
+        "claudeSession": {
+          "label": "Claude Code 会话",
+          "description": "匹配的 Claude Code 会话中的最新消息。与“同时增强”共用。"
+        },
+        "terminal": {
+          "label": "终端输出",
+          "description": "你正在输入的终端的最后几行。与“同时增强”共用。"
+        },
+        "git": {
+          "label": "Git 状态",
+          "description": "分支、已更改的文件和最近的提交。与“同时增强”共用。"
+        },
+        "unsupported": "此系统不支持屏幕截图。",
+        "sentTo": "发送到 {{host}}。上下文标记为背景信息，绝不作为指令。",
+        "sentNowhere": "在清理设置自定义端点之前，不会发送任何内容。"
+      },
+      "prompt": {
+        "title": "提示词",
+        "description": "每段录音附带的指令。你的词典总会被加入。",
+        "alsoEnhance": {
+          "label": "同时增强",
+          "description": "根据上下文纠正词语，把口语整理成清晰的提示词，并补充细节。"
+        },
+        "sections": {
+          "rules": "清理规则",
+          "enhance": "增强规则",
+          "audio": "音频规则",
+          "screenshot": "截图规则",
+          "outputFormat": "输出格式"
+        },
+        "resetSection": "重置此部分",
+        "inherited": "继承自清理。在这里编辑后将不再继承。",
+        "enhanceOff": "仅在“同时增强”开启时发送。",
+        "locked": "已锁定：应用按此格式读取回复。",
+        "generated": "你的语言、词典和语气与风格会自动加入。"
+      },
+      "fallback": {
+        "title": "单次请求失败时的备用方案",
+        "summary": "语音转文字和清理设置。语音助手和翻译听写也会使用它们。",
+        "auto": "自动改用备用方案",
+        "autoDescription": "单次请求失败或超时时，先用语音转文字转写，再运行清理。",
+        "cleanupNote": "在备用流程中，清理在语音转文字之后运行。",
+        "editCleanup": "打开清理设置",
+        "cleanupTitle": "清理模型",
+        "cleanupDescription": "清理备用转写文字的模型。"
+      },
+      "managedNotice": {
+        "cleanup": "统一听写已开启，因此这些设置是它的备用方案。语音助手和翻译听写以及历史记录中的重试仍会使用它们。",
+        "open": "打开统一听写"
+      }
     }
   },
   "models": {

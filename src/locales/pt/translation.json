@@ -3651,6 +3651,127 @@
         "GIT_FAILED": "Um comando do Git falhou. A sincronização tentará de novo mais tarde.",
         "LOCKED": "Outro processo do Git está usando a pasta de sincronização. A sincronização tentará de novo mais tarde."
       }
+    },
+    "unifiedDictation": {
+      "switch": {
+        "label": "Ditado unificado",
+        "description": "Uma única solicitação envia sua gravação, uma captura da janela ativa, seu prompt de limpeza, as regras de aprimoramento e seu dicionário a um modelo e cola a resposta. Reuniões, assistente de voz, tradução e upload seguem seus próprios caminhos. Se a solicitação falhar, Fala para texto e Limpeza são executados."
+      },
+      "status": {
+        "active": "Ativo: cada ditado usa uma única solicitação.",
+        "fix": "Corrigir",
+        "fellBack": "A última solicitação recorreu a Fala para texto e Limpeza ({{code}}, {{time}}).",
+        "failed": "A última solicitação falhou ({{code}}, {{time}}).",
+        "inactive": {
+          "localStt": "Inativo: a transcrição reserva é um modelo local. Escolha um provedor na nuvem nas configurações de reserva.",
+          "openwhisprStt": "Inativo: a transcrição reserva é o OpenWhispr Cloud. Escolha seu próprio provedor nas configurações de reserva.",
+          "streamingStt": "Inativo: a transcrição reserva usa streaming. Escolha um modelo em lote nas configurações de reserva.",
+          "managedTranscription": "Inativo: sua organização gerencia a transcrição.",
+          "policyTranscription": "Inativo: sua organização não permite seus próprios provedores de voz.",
+          "managedCleanup": "Inativo: sua organização gerencia a limpeza.",
+          "policyLlm": "Inativo: sua organização não permite um endpoint próprio de modelo de linguagem.",
+          "cleanupNotCustom": "Inativo: a limpeza precisa usar seu próprio endpoint (Personalizado).",
+          "noEndpoint": "Inativo: a limpeza não tem URL de endpoint.",
+          "policyLoading": "Verificando a política da sua organização.",
+          "noModel": "Inativo: informe um ID de modelo.",
+          "other": "Inativo com estas configurações."
+        }
+      },
+      "model": {
+        "title": "Modelo de ditado",
+        "preset": "Modelo de IA",
+        "presetDescription": "O modelo que transforma sua gravação em texto pronto.",
+        "presets": {
+          "default": "Ditado (Hydrogen), esforço baixo (padrão)",
+          "hydrogenMedium": "Hydrogen, esforço médio",
+          "neonLow": "Neon, esforço baixo",
+          "neonMedium": "Neon, esforço médio",
+          "custom": "Modelo personalizado"
+        },
+        "modelId": "ID do modelo",
+        "modelRequired": "Informe um ID de modelo. Sem ele, os ditados usam a reserva.",
+        "effort": "Esforço de raciocínio",
+        "effortHint": "Seu endpoint decide quais níveis funcionam.",
+        "endpointLabel": "Endpoint do serviço",
+        "endpoint": "Igual à Limpeza: {{host}}",
+        "noEndpoint": "A limpeza ainda não tem um endpoint personalizado.",
+        "editEndpoint": "Editar em Modelo de linguagem"
+      },
+      "inputs": {
+        "title": "O que recebe",
+        "description": "Toda solicitação de ditado inclui estes itens.",
+        "audio": {
+          "label": "Sua gravação",
+          "description": "O áudio do ditado, como foi gravado.",
+          "always": "Sempre enviado"
+        },
+        "screenshot": {
+          "label": "Captura da janela ativa",
+          "description": "Uma imagem da janela em que você dita, tirada ao pressionar o atalho."
+        },
+        "appInfo": {
+          "label": "Nome do app e título da janela",
+          "description": "O app e o título da janela em que você dita."
+        },
+        "recent": {
+          "label": "Ditados recentes",
+          "description": "O texto dos seus últimos ditados.",
+          "off": "Desativado"
+        },
+        "cursorText": {
+          "label": "Texto ao redor do cursor",
+          "description": "O texto selecionado e o texto ao redor do cursor. Compartilhado com Também aprimorar."
+        },
+        "claudeSession": {
+          "label": "Sessão do Claude Code",
+          "description": "As últimas mensagens da sessão correspondente do Claude Code. Compartilhado com Também aprimorar."
+        },
+        "terminal": {
+          "label": "Saída do terminal",
+          "description": "As últimas linhas do terminal em que você dita. Compartilhado com Também aprimorar."
+        },
+        "git": {
+          "label": "Estado do Git",
+          "description": "Branch, arquivos alterados e commits recentes. Compartilhado com Também aprimorar."
+        },
+        "unsupported": "A captura de tela não está disponível neste sistema.",
+        "sentTo": "Enviado para {{host}}. O contexto é marcado como pano de fundo, nunca como instrução.",
+        "sentNowhere": "Nada é enviado até a limpeza ter um endpoint personalizado."
+      },
+      "prompt": {
+        "title": "Instruções",
+        "description": "As instruções enviadas com cada gravação. Seu dicionário é sempre incluído.",
+        "alsoEnhance": {
+          "label": "Também aprimorar",
+          "description": "Corrige palavras pelo contexto, transforma a fala em prompts claros e acrescenta detalhes."
+        },
+        "sections": {
+          "rules": "Regras de limpeza",
+          "enhance": "Regras de aprimoramento",
+          "audio": "Regras de áudio",
+          "screenshot": "Regra da captura",
+          "outputFormat": "Formato de saída"
+        },
+        "resetSection": "Redefinir seção",
+        "inherited": "Herdado da Limpeza. Editar aqui interrompe a herança.",
+        "enhanceOff": "Enviado só enquanto Também aprimorar estiver ativado.",
+        "locked": "Bloqueado: o app lê a resposta neste formato.",
+        "generated": "Seu idioma, seu dicionário e Tom e estilo são adicionados automaticamente."
+      },
+      "fallback": {
+        "title": "Reserva quando a solicitação única falha",
+        "summary": "Configurações de Fala para texto e Limpeza. Ditados do assistente de voz e de tradução também as usam.",
+        "auto": "Recorrer automaticamente",
+        "autoDescription": "Se a solicitação única falhar ou expirar, transcrever com Fala para texto e depois executar a Limpeza.",
+        "cleanupNote": "Na reserva, a limpeza é executada depois da Fala para texto.",
+        "editCleanup": "Abrir configurações de Limpeza",
+        "cleanupTitle": "Modelo de limpeza",
+        "cleanupDescription": "O modelo que limpa a transcrição reserva."
+      },
+      "managedNotice": {
+        "cleanup": "O ditado unificado está ativado, então estas configurações são a reserva dele. Ditados do assistente de voz e de tradução e Tentar novamente no histórico ainda as usam.",
+        "open": "Abrir Ditado unificado"
+      }
     }
   },
   "models": {

@@ -3781,6 +3781,127 @@
         "GIT_FAILED": "Une commande Git a échoué. Nouvel essai plus tard.",
         "LOCKED": "Un autre processus Git utilise le dossier de synchronisation. Nouvel essai plus tard."
       }
+    },
+    "unifiedDictation": {
+      "switch": {
+        "label": "Dictée unifiée",
+        "description": "Une seule requête envoie votre enregistrement, une capture de la fenêtre active, votre prompt de nettoyage, les règles d'amélioration et votre dictionnaire à un modèle, puis colle sa réponse. Réunions, assistant vocal, traduction et import gardent leur propre chemin. Si la requête échoue, la transcription puis le nettoyage s'exécutent à la place."
+      },
+      "status": {
+        "active": "Actif : chaque dictée utilise une seule requête.",
+        "fix": "Corriger",
+        "fellBack": "La dernière requête s'est rabattue sur la transcription et le nettoyage ({{code}}, {{time}}).",
+        "failed": "La dernière requête a échoué ({{code}}, {{time}}).",
+        "inactive": {
+          "localStt": "Inactif : la transcription de secours est un modèle local. Choisissez un fournisseur cloud dans les réglages de secours.",
+          "openwhisprStt": "Inactif : la transcription de secours est OpenWhispr Cloud. Choisissez votre propre fournisseur dans les réglages de secours.",
+          "streamingStt": "Inactif : la transcription de secours fonctionne en streaming. Choisissez un modèle par lots dans les réglages de secours.",
+          "managedTranscription": "Inactif : votre organisation gère la transcription.",
+          "policyTranscription": "Inactif : votre organisation n'autorise pas vos propres fournisseurs vocaux.",
+          "managedCleanup": "Inactif : votre organisation gère le nettoyage.",
+          "policyLlm": "Inactif : votre organisation n'autorise pas de point de terminaison de modèle personnalisé.",
+          "cleanupNotCustom": "Inactif : le nettoyage doit utiliser votre propre point de terminaison (Personnalisé).",
+          "noEndpoint": "Inactif : le nettoyage n'a pas d'URL de point de terminaison.",
+          "policyLoading": "Vérification de la politique de votre organisation.",
+          "noModel": "Inactif : saisissez un identifiant de modèle.",
+          "other": "Inactif avec ces réglages."
+        }
+      },
+      "model": {
+        "title": "Modèle de dictée",
+        "preset": "Modèle",
+        "presetDescription": "Le modèle qui transforme votre enregistrement en texte final.",
+        "presets": {
+          "default": "Dictée (Hydrogen), effort faible (par défaut)",
+          "hydrogenMedium": "Hydrogen, effort moyen",
+          "neonLow": "Neon, effort faible",
+          "neonMedium": "Neon, effort moyen",
+          "custom": "Modèle personnalisé"
+        },
+        "modelId": "Identifiant du modèle",
+        "modelRequired": "Saisissez un identifiant de modèle. Sans lui, les dictées passent par le secours.",
+        "effort": "Effort de raisonnement",
+        "effortHint": "Votre point de terminaison décide des niveaux qui fonctionnent.",
+        "endpointLabel": "Point de terminaison",
+        "endpoint": "Comme le nettoyage : {{host}}",
+        "noEndpoint": "Le nettoyage n'a pas encore de point de terminaison personnalisé.",
+        "editEndpoint": "Modifier dans Modèle de langage"
+      },
+      "inputs": {
+        "title": "Ce qu'il reçoit",
+        "description": "Chaque requête de dictée contient ces éléments.",
+        "audio": {
+          "label": "Votre enregistrement",
+          "description": "L'audio de la dictée, tel qu'enregistré.",
+          "always": "Toujours envoyé"
+        },
+        "screenshot": {
+          "label": "Capture de la fenêtre active",
+          "description": "Une image de la fenêtre où vous dictez, prise à l'appui du raccourci."
+        },
+        "appInfo": {
+          "label": "Nom de l'app et titre de la fenêtre",
+          "description": "L'app et le titre de la fenêtre où vous dictez."
+        },
+        "recent": {
+          "label": "Dictées récentes",
+          "description": "Le texte de vos dernières dictées.",
+          "off": "Désactivé"
+        },
+        "cursorText": {
+          "label": "Texte autour du curseur",
+          "description": "Le texte sélectionné et celui autour du curseur. Partagé avec Améliorer aussi."
+        },
+        "claudeSession": {
+          "label": "Session Claude Code",
+          "description": "Les derniers messages de la session Claude Code correspondante. Partagé avec Améliorer aussi."
+        },
+        "terminal": {
+          "label": "Sortie du terminal",
+          "description": "Les dernières lignes du terminal où vous dictez. Partagé avec Améliorer aussi."
+        },
+        "git": {
+          "label": "État Git",
+          "description": "Branche, fichiers modifiés et commits récents. Partagé avec Améliorer aussi."
+        },
+        "unsupported": "La capture d'écran n'est pas disponible sur ce système.",
+        "sentTo": "Envoyé à {{host}}. Le contexte est marqué comme arrière-plan, jamais comme instruction.",
+        "sentNowhere": "Rien n'est envoyé tant que le nettoyage n'a pas de point de terminaison personnalisé."
+      },
+      "prompt": {
+        "title": "Instructions",
+        "description": "Les instructions envoyées avec chaque enregistrement. Votre dictionnaire est toujours ajouté.",
+        "alsoEnhance": {
+          "label": "Améliorer aussi",
+          "description": "Corrige les mots d'après le contexte, transforme la parole en prompts clairs et ajoute des détails."
+        },
+        "sections": {
+          "rules": "Règles de nettoyage",
+          "enhance": "Règles d'amélioration",
+          "audio": "Règles audio",
+          "screenshot": "Règle de capture",
+          "outputFormat": "Format de sortie"
+        },
+        "resetSection": "Réinitialiser la section",
+        "inherited": "Hérité du nettoyage. Le modifier ici arrête l'héritage.",
+        "enhanceOff": "Envoyé seulement quand Améliorer aussi est activé.",
+        "locked": "Verrouillé : l'app lit la réponse dans ce format.",
+        "generated": "Votre langue, votre dictionnaire et Ton et style sont ajoutés automatiquement."
+      },
+      "fallback": {
+        "title": "Secours quand la requête unique échoue",
+        "summary": "Réglages de transcription et de nettoyage. Les dictées de l'assistant vocal et de traduction les utilisent aussi.",
+        "auto": "Basculer automatiquement",
+        "autoDescription": "Si la requête unique échoue ou expire, transcrire avec la reconnaissance vocale puis lancer le nettoyage.",
+        "cleanupNote": "En secours, le nettoyage s'exécute après la transcription.",
+        "editCleanup": "Ouvrir les réglages de nettoyage",
+        "cleanupTitle": "Modèle de nettoyage",
+        "cleanupDescription": "Le modèle qui nettoie la transcription de secours."
+      },
+      "managedNotice": {
+        "cleanup": "La dictée unifiée est activée : ces réglages lui servent de secours. Les dictées de l'assistant vocal et de traduction, et Réessayer dans l'historique, les utilisent toujours.",
+        "open": "Ouvrir la dictée unifiée"
+      }
     }
   },
   "models": {
