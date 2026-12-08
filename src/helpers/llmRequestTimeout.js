@@ -11,11 +11,20 @@ export const LLM_REQUEST_TIMEOUT_CODE = "LLM_REQUEST_TIMEOUT";
 
 /**
  * Client-side deadline for a non-streaming LLM request, or idle timeout for a stream.
- * @param {{ streaming?: boolean, scope?: string }} [options] `scope` is the
- *   request's inference scope; note formatting gets the long deadline.
+ * @param {{ streaming?: boolean, scope?: string, overrideSeconds?: number }} [options]
+ *   `scope` is the request's inference scope; note formatting gets the long
+ *   deadline. `overrideSeconds` (fork: an enhanced cleanup with a large
+ *   context) replaces a non-streaming deadline when it is a positive number.
  */
-export function getLlmRequestTimeoutSeconds({ streaming = false, scope } = {}) {
+export function getLlmRequestTimeoutSeconds({ streaming = false, scope, overrideSeconds } = {}) {
   if (streaming) return LLM_STREAMING_TIMEOUT_SECONDS;
+  if (
+    typeof overrideSeconds === "number" &&
+    Number.isFinite(overrideSeconds) &&
+    overrideSeconds > 0
+  ) {
+    return overrideSeconds;
+  }
   return scope === "noteFormatting" ? LLM_LONG_TASK_TIMEOUT_SECONDS : LLM_REQUEST_TIMEOUT_SECONDS;
 }
 

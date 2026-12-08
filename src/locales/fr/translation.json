@@ -3582,6 +3582,124 @@
           "noPaidSeat": "Aucun siège payant"
         }
       }
+    },
+    "cleanupEnhance": {
+      "title": "Améliorer aussi",
+      "description": "Laissez le modèle de correction corriger aussi les mots mal compris, réécrire les prompts et mettre en forme le texte pour l'application où vous dictez.",
+      "enable": "Améliorer aussi",
+      "enableDescription": "Utilise le contexte de votre écran et de vos applications pour corriger les noms, chemins et termes techniques, transformer une parole décousue en prompts clairs pour Claude Code, Codex et les zones de chat, et mettre en forme le texte pour l'application cible.",
+      "timeout": "Délai de l'amélioration (secondes)",
+      "timeoutDescription": "Durée d'attente d'une correction améliorée avant de coller vos mots d'origine. Un contexte volumineux ou une capture d'écran peuvent être lents.",
+      "maxTokens": "Nombre maximal de tokens en sortie",
+      "autoLearn": "Apprendre les termes corrigés",
+      "autoLearnDescription": "Lorsque l'amélioration corrige un nom ou un terme grâce au contexte, il est ajouté à votre dictionnaire personnalisé.",
+      "pasteSwapNotice": "Afficher le texte d'origine et corrigé après le collage",
+      "pasteSwapNoticeDescription": "Après chaque collage, affiche un court avis avec vos mots d'origine et un clic pour les coller à la place.",
+      "pasteSwapHotkey": "Raccourci d'échange",
+      "pasteSwapHotkeyHelp": "Actif seulement 15 secondes après un collage. Laissez vide pour échanger d'un clic. Tant qu'il est actif, il peut bloquer AltGr+Z sur certaines dispositions de clavier.",
+      "cloudModeUnsupported": "Améliorer aussi fonctionne avec votre propre clé d'API ou un modèle local. La correction OpenWhispr Cloud ne l'utilise pas.",
+      "customPromptNote": "Vous utilisez un prompt de correction personnalisé. Les instructions d'amélioration sont ajoutées après."
+    },
+    "cleanupContext": {
+      "title": "Contexte de l'amélioration",
+      "description": "Choisissez ce que voit le modèle de correction à chaque dictée quand Améliorer aussi est activé.",
+      "privacyNote": "Le contexte est envoyé tel quel à votre fournisseur de correction, sans masquage. Les champs de mot de passe sont toujours ignorés. Désactivez toute source que vous ne voulez pas envoyer.",
+      "policyBlocked": "La politique de votre organisation n'autorise pas la capture d'écran, la source de capture est donc désactivée.",
+      "unavailableUntilRestart": "Redémarrez OpenWhispr pour utiliser les sources de contexte.",
+      "sources": {
+        "screenshot": {
+          "label": "Capture de la fenêtre active",
+          "description": "Capture uniquement la fenêtre où vous dictez, au moment où vous appuyez sur le raccourci."
+        },
+        "cursorText": {
+          "label": "Texte autour du curseur",
+          "description": "Le texte sélectionné et le texte autour du curseur dans le champ actif."
+        },
+        "appInfo": {
+          "label": "Nom de l'application et titre de la fenêtre",
+          "description": "L'application et le titre de la fenêtre où vous dictez."
+        },
+        "recentDictations": {
+          "label": "Dictées récentes",
+          "description": "Vos dernières dictées des dernières minutes."
+        },
+        "claudeSession": {
+          "label": "Session Claude Code",
+          "description": "Les derniers messages de la session Claude Code correspondante sur cet ordinateur."
+        },
+        "terminal": {
+          "label": "Sortie du terminal",
+          "description": "Les dernières lignes affichées dans le terminal où vous dictez."
+        },
+        "history": {
+          "label": "Historique OpenWhispr",
+          "description": "Des paires récentes de texte d'origine et corrigé tirées de votre historique."
+        },
+        "git": {
+          "label": "État Git",
+          "description": "Branche, noms des fichiers modifiés et titres des commits récents du dépôt actif."
+        }
+      },
+      "limits": {
+        "claudeMessages": "Messages Claude Code",
+        "terminalLines": "Lignes du terminal",
+        "historyCount": "Éléments de l'historique",
+        "recentCount": "Dictées récentes",
+        "recentMinutes": "Dictées récentes des dernières (minutes)",
+        "surroundingChars": "Caractères autour du curseur",
+        "gitCommits": "Commits récents"
+      }
+    },
+    "cleanupAppProfiles": {
+      "title": "Profils par application",
+      "description": "Activez ou désactivez Améliorer aussi pour certaines applications, et ajoutez vos propres instructions pour chacune.",
+      "add": "Ajouter une application",
+      "remove": "Retirer",
+      "label": "Nom",
+      "exe": "Fichier du programme",
+      "exePlaceholderHelp": "Le nom du fichier du programme, par exemple code.exe ou windowsterminal.exe.",
+      "titleIncludes": "Le titre de la fenêtre contient (facultatif)",
+      "enhance": "Améliorer aussi",
+      "enhanceInherit": "Utiliser le réglage général",
+      "enhanceOn": "Activé",
+      "enhanceOff": "Désactivé",
+      "instructions": "Consignes",
+      "instructionsHelp": "Ajoutées au prompt de correction quand vous dictez dans cette application. Jusqu'à 4 000 caractères.",
+      "empty": "Aucun profil d'application pour l'instant.",
+      "save": "Enregistrer",
+      "saved": "Profils enregistrés",
+      "invalidExe": "Saisissez le nom d'un fichier de programme, par exemple code.exe."
+    },
+    "githubSync": {
+      "title": "Synchronisation des données avec GitHub",
+      "description": "Sauvegarde le texte de votre historique, votre dictionnaire, vos snippets, vos notes et vos réglages dans votre dépôt GitHub privé. L'audio, les clés d'API et les jetons de connexion ne sont jamais inclus.",
+      "enable": "Synchroniser avec GitHub",
+      "repoUrl": "URL du dépôt",
+      "repoUrlHelp": "Un dépôt privé qui vous appartient. OpenWhispr utilise votre Git installé et ses identifiants enregistrés, et ne stocke aucun jeton.",
+      "interval": "Synchroniser toutes les (minutes)",
+      "intervalHelp": "OpenWhispr synchronise aussi à la fermeture.",
+      "includeNotes": "Inclure les notes",
+      "syncNow": "Synchroniser maintenant",
+      "syncing": "Synchronisation…",
+      "lastResult": "Dernière synchronisation",
+      "never": "Jamais",
+      "nextRun": "Prochaine synchronisation : {{time}}",
+      "success": "Synchronisé",
+      "imported": "Importés : {{total}}",
+      "exported": "Exportés : {{total}}",
+      "unavailableUntilRestart": "Redémarrez OpenWhispr pour utiliser la synchronisation des données avec GitHub.",
+      "errors": {
+        "GIT_MISSING": "Git n'est pas installé ou n'est pas dans le PATH. Installez Git, puis réessayez.",
+        "NOT_CONFIGURED": "Saisissez l'URL d'un dépôt pour commencer la synchronisation.",
+        "INVALID_URL": "Cette URL de dépôt n'est pas valide. Utilisez une adresse https://github.com/.",
+        "AUTH_FAILED": "GitHub a refusé la connexion. Vérifiez les identifiants enregistrés par Git, par exemple avec gh auth login.",
+        "NETWORK": "Impossible de joindre GitHub. Nouvel essai plus tard.",
+        "PUSH_REJECTED": "GitHub a refusé le push car le dépôt a changé. Nouvel essai plus tard.",
+        "TIMEOUT": "Git a mis trop de temps à répondre. Nouvel essai plus tard.",
+        "IMPORT_FAILED": "Les données téléchargées n'ont pas pu être importées. Vos données locales n'ont pas changé.",
+        "GIT_FAILED": "Une commande Git a échoué. Nouvel essai plus tard.",
+        "LOCKED": "Un autre processus Git utilise le dossier de synchronisation. Nouvel essai plus tard."
+      }
     }
   },
   "models": {
@@ -7347,5 +7465,30 @@
     "unavailable": "Impossible de vérifier votre lien. Réessayez ou videz le champ pour continuer.",
     "privacy": "Les liens de créateurs ne sont pas disponibles avec vos paramètres de suivi actuels. Videz le champ pour continuer.",
     "review": "Votre lien a été enregistré pour vérification."
+  },
+  "pasteSwap": {
+    "titleCleaned": "Texte corrigé collé",
+    "titleEnhanced": "Texte amélioré collé",
+    "rawPreview": "Vous avez dit : {{text}}",
+    "pasteRaw": "Coller l'original",
+    "pasteCleaned": "Coller le texte corrigé",
+    "copyRaw": "Copier l'original",
+    "copied": "Texte d'origine copié",
+    "hotkeyHint": "Appuyez sur {{hotkey}} pour échanger",
+    "swapFailed": "Impossible d'échanger le texte. Copiez plutôt vos mots d'origine.",
+    "notSwappable": {
+      "multilineTerminal": "Un texte sur plusieurs lignes ne peut pas être échangé dans un terminal. Copiez plutôt vos mots d'origine.",
+      "tooLong": "Ce texte est trop long pour être échangé. Copiez plutôt vos mots d'origine.",
+      "noTarget": "L'application où vous avez dicté n'est plus là. Copiez plutôt vos mots d'origine.",
+      "unsupportedPlatform": "L'échange ne fonctionne que sous Windows. Copiez plutôt vos mots d'origine.",
+      "stale": "Ce collage est trop ancien pour être échangé.",
+      "focusChanged": "Une autre fenêtre a maintenant le focus, le texte n'a donc pas été échangé. Copiez plutôt vos mots d'origine."
+    }
+  },
+  "notices": {
+    "cleanupContext": {
+      "screenshotSkipped": "Le modèle n'a pas accepté la capture d'écran, la correction s'est donc faite sans elle.",
+      "learnedTerms": "Ajouté à votre dictionnaire : {{terms}}"
+    }
   }
 }

@@ -3575,6 +3575,124 @@
           "noPaidSeat": "No paid seat"
         }
       }
+    },
+    "cleanupEnhance": {
+      "title": "Also enhance",
+      "description": "Let the cleanup model also fix misheard words, rewrite prompts and format text for the app you dictate into.",
+      "enable": "Also enhance",
+      "enableDescription": "Uses context from your screen and apps to fix names, paths and jargon, turn rambling speech into clear prompts for Claude Code, Codex and chat boxes, and format text for the target app.",
+      "timeout": "Enhance timeout (seconds)",
+      "timeoutDescription": "How long to wait for an enhanced cleanup before pasting your original words. A large context or a screenshot can be slow.",
+      "maxTokens": "Maximum output tokens",
+      "autoLearn": "Learn corrected terms",
+      "autoLearnDescription": "When enhancing corrects a name or term from context, add it to your custom dictionary.",
+      "pasteSwapNotice": "Show original and cleaned text after paste",
+      "pasteSwapNoticeDescription": "After each paste, show a short notice with your original words and a one-click swap to paste them instead.",
+      "pasteSwapHotkey": "Swap hotkey",
+      "pasteSwapHotkeyHelp": "Works only for 15 seconds after a paste. Leave it empty to swap by clicking. While it's active, it can block AltGr+Z on some keyboard layouts.",
+      "cloudModeUnsupported": "Also enhance works with your own API key or a local model. OpenWhispr Cloud cleanup doesn't use it.",
+      "customPromptNote": "You're using a custom cleanup prompt. The enhance instructions are added after it."
+    },
+    "cleanupContext": {
+      "title": "Enhance context",
+      "description": "Choose what the cleanup model sees with each dictation when Also enhance is on.",
+      "privacyNote": "Context is sent as is to your cleanup provider, with no redaction. Password fields are always skipped. Turn off any source you don't want to send.",
+      "policyBlocked": "Your organization's policy doesn't allow screen capture, so the screenshot source is off.",
+      "unavailableUntilRestart": "Restart OpenWhispr to use context sources.",
+      "sources": {
+        "screenshot": {
+          "label": "Active window screenshot",
+          "description": "Captures only the window you dictate into, when you press the hotkey."
+        },
+        "cursorText": {
+          "label": "Text around the cursor",
+          "description": "Selected text and the text around the cursor in the focused field."
+        },
+        "appInfo": {
+          "label": "App name and window title",
+          "description": "The app and the window title you dictate into."
+        },
+        "recentDictations": {
+          "label": "Recent dictations",
+          "description": "Your latest dictations from the last few minutes."
+        },
+        "claudeSession": {
+          "label": "Claude Code session",
+          "description": "The last messages of the matching Claude Code session on this computer."
+        },
+        "terminal": {
+          "label": "Terminal output",
+          "description": "The last lines shown in the terminal you dictate into."
+        },
+        "history": {
+          "label": "OpenWhispr history",
+          "description": "Recent pairs of original and cleaned text from your history."
+        },
+        "git": {
+          "label": "Git state",
+          "description": "Branch, changed file names and recent commit titles of the active repository."
+        }
+      },
+      "limits": {
+        "claudeMessages": "Claude Code messages",
+        "terminalLines": "Terminal lines",
+        "historyCount": "History items",
+        "recentCount": "Recent dictations",
+        "recentMinutes": "Recent dictations from the last (minutes)",
+        "surroundingChars": "Characters around the cursor",
+        "gitCommits": "Recent commits"
+      }
+    },
+    "cleanupAppProfiles": {
+      "title": "Per-app profiles",
+      "description": "Turn Also enhance on or off for specific apps, and add your own instructions for each one.",
+      "add": "Add app",
+      "remove": "Remove",
+      "label": "Name",
+      "exe": "Program file",
+      "exePlaceholderHelp": "The app's program file name, such as code.exe or windowsterminal.exe.",
+      "titleIncludes": "Window title contains (optional)",
+      "enhance": "Also enhance",
+      "enhanceInherit": "Use the global setting",
+      "enhanceOn": "On",
+      "enhanceOff": "Off",
+      "instructions": "Instructions",
+      "instructionsHelp": "Added to the cleanup prompt when you dictate into this app. Up to 4,000 characters.",
+      "empty": "No app profiles yet.",
+      "save": "Save",
+      "saved": "Profiles saved",
+      "invalidExe": "Enter a program file name, such as code.exe."
+    },
+    "githubSync": {
+      "title": "GitHub data sync",
+      "description": "Back up your history text, dictionary, snippets, notes and settings to your private GitHub repository. Audio, API keys and sign-in tokens are never included.",
+      "enable": "Sync to GitHub",
+      "repoUrl": "Repository URL",
+      "repoUrlHelp": "A private repository you own. OpenWhispr uses your installed Git and its saved credentials, and stores no token.",
+      "interval": "Sync every (minutes)",
+      "intervalHelp": "OpenWhispr also syncs when it quits.",
+      "includeNotes": "Include notes",
+      "syncNow": "Sync now",
+      "syncing": "Syncing…",
+      "lastResult": "Last sync",
+      "never": "Never",
+      "nextRun": "Next sync: {{time}}",
+      "success": "Synced",
+      "imported": "Imported: {{total}}",
+      "exported": "Exported: {{total}}",
+      "unavailableUntilRestart": "Restart OpenWhispr to use GitHub data sync.",
+      "errors": {
+        "GIT_MISSING": "Git isn't installed or isn't on PATH. Install Git, then try again.",
+        "NOT_CONFIGURED": "Enter a repository URL to start syncing.",
+        "INVALID_URL": "That repository URL isn't valid. Use an https://github.com/ address.",
+        "AUTH_FAILED": "GitHub refused the sign-in. Check the credentials Git has saved, for example with gh auth login.",
+        "NETWORK": "Couldn't reach GitHub. Sync will try again later.",
+        "PUSH_REJECTED": "GitHub rejected the push because the repository changed. Sync will try again later.",
+        "TIMEOUT": "Git took too long to respond. Sync will try again later.",
+        "IMPORT_FAILED": "The downloaded data couldn't be imported. Your local data wasn't changed.",
+        "GIT_FAILED": "A Git command failed. Sync will try again later.",
+        "LOCKED": "Another Git process is using the sync folder. Sync will try again later."
+      }
     }
   },
   "models": {
@@ -7319,5 +7437,30 @@
     "unavailable": "We couldn’t check your link. Try again, or clear the field to continue.",
     "privacy": "Creator links are unavailable with your current tracking settings. Clear the field to continue.",
     "review": "Your referral is saved for review."
+  },
+  "pasteSwap": {
+    "titleCleaned": "Pasted cleaned text",
+    "titleEnhanced": "Pasted enhanced text",
+    "rawPreview": "You said: {{text}}",
+    "pasteRaw": "Paste original",
+    "pasteCleaned": "Paste cleaned",
+    "copyRaw": "Copy original",
+    "copied": "Original text copied",
+    "hotkeyHint": "Press {{hotkey}} to swap",
+    "swapFailed": "Couldn't swap the text. Copy your original words instead.",
+    "notSwappable": {
+      "multilineTerminal": "Text with several lines can't be swapped in a terminal. Copy your original words instead.",
+      "tooLong": "This text is too long to swap. Copy your original words instead.",
+      "noTarget": "The app you dictated into is gone. Copy your original words instead.",
+      "unsupportedPlatform": "Swapping works on Windows only. Copy your original words instead.",
+      "stale": "This paste is too old to swap.",
+      "focusChanged": "Another window has focus now, so the text wasn't swapped. Copy your original words instead."
+    }
+  },
+  "notices": {
+    "cleanupContext": {
+      "screenshotSkipped": "The model didn't accept the screenshot, so cleanup ran without it.",
+      "learnedTerms": "Added to your dictionary: {{terms}}"
+    }
   }
 }

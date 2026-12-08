@@ -1,5 +1,6 @@
 import { resolvePrompt } from "./prompts/index";
 import { appendToneStyleSuffix, buildWritingStyleBlock } from "./prompts/toneStyle";
+import { appendEnhanceSuffixes, type CleanupEnhanceOptions } from "./prompts/enhance";
 import type { DictationToneStyle, ToneStyles, ToneAppCategory } from "./toneStyle";
 import type { ChineseScriptTarget } from "../utils/chineseScript";
 import { SOURCE_FIDELITY_RULE } from "../helpers/sourceFidelity.js";
@@ -26,7 +27,8 @@ export function getCleanupSystemPrompt(
   language?: string,
   uiLanguage?: string,
   toneStyle?: DictationToneStyle | null,
-  cleanupScript?: ChineseScriptTarget
+  cleanupScript?: ChineseScriptTarget,
+  enhanceOptions?: CleanupEnhanceOptions
 ): string {
   const prompt = resolvePrompt("cleanup", {
     agentName,
@@ -37,8 +39,11 @@ export function getCleanupSystemPrompt(
   });
   // A custom cleanup prompt is the user's own instruction, which the tone's
   // priority sentence would override; Cloud cleanup skips the tone the same way.
-  if (useSettingsStore.getState().customPrompts.cleanup) return prompt;
-  return appendToneStyleSuffix(prompt, toneStyle);
+  // Fork: enhance and per-app instructions still follow it.
+  if (useSettingsStore.getState().customPrompts.cleanup) {
+    return appendEnhanceSuffixes(prompt, enhanceOptions);
+  }
+  return appendEnhanceSuffixes(appendToneStyleSuffix(prompt, toneStyle), enhanceOptions);
 }
 
 export function getWordBoost(customDictionary?: string[]): string[] {

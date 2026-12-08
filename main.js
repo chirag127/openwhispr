@@ -390,6 +390,7 @@ let windowsLoopbackAudioManager = null;
 let meetingAecManager = null;
 let semanticSearch = null;
 let ipcHandlers = null;
+let githubDataSyncManager = null;
 let cliBridge = null;
 let globeKeyAlertShown = false;
 let macAccessibilityFeaturesReady = false;
@@ -785,6 +786,26 @@ function initializeCoreManagers() {
     oauthProtocolRegistered: protocolRegistered,
     oauthProtocol: OAUTH_PROTOCOL,
   });
+
+  // Fork-only: GitHub data sync. The first pass runs 20 s after start; a
+  // failure here must never stop the app or dictation.
+  try {
+    const { GitHubDataSyncManager } = require("./src/helpers/githubDataSync");
+    const { registerGitHubDataSyncIpc } = require("./src/helpers/githubDataSync/registerIpc");
+    githubDataSyncManager = new GitHubDataSyncManager({
+      app,
+      databaseManager,
+      environmentManager,
+      broadcast: broadcastToWindows,
+      // Rows the retention purge removed are never tombstoned or pulled back.
+      getTranscriptRetentionDays: () =>
+        Number(ipcHandlers?._retentionSettings?.transcriptRetentionDays) || 0,
+    });
+    registerGitHubDataSyncIpc({ ipcMain, manager: githubDataSyncManager });
+    githubDataSyncManager.start();
+  } catch (error) {
+    debugLogger.warn("GitHub data sync unavailable", { name: error?.name }, "github-sync");
+  }
 }
 
 function registerSidecars() {
@@ -2557,6 +2578,11 @@ if (gotSingleInstanceLock) {
         })(),
         new Promise((resolve) => setTimeout(resolve, 1500)),
       ]),
+      // Fork-only: a last GitHub data sync, never holding the quit past 6 s.
+      Promise.race([
+        githubDataSyncManager?.syncOnQuit?.(),
+        new Promise((resolve) => setTimeout(resolve, 6000)),
+      ]),
       Promise.race([
         ipcHandlers?.metaActivation?.shutdown(),
         new Promise((resolve) => setTimeout(resolve, 1500)),
@@ -2616,4 +2642,5 @@ function performSyncTeardown() {
   if (ipcHandlers) ipcHandlers._cleanupTextEditMonitor();
   if (textEditMonitor) textEditMonitor.stopMonitoring();
   if (updateManager) updateManager.cleanup();
+  githubDataSyncManager?.stop();
 }

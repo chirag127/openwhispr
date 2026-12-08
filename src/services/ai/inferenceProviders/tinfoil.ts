@@ -29,7 +29,7 @@ export const tinfoilProvider: InferenceProvider = {
     const client = await getTinfoilChatClient(apiKey);
 
     const systemPrompt = config.systemPrompt || ctx.getSystemPrompt(agentName, config);
-    const userContent = config.systemPrompt ? text : wrapCleanupTranscript(text);
+    const userContent = config.systemPrompt ? text : wrapCleanupTranscript(text, config);
     const messages = [
       { role: "system", content: systemPrompt },
       { role: "user", content: userContent },
@@ -51,7 +51,10 @@ export const tinfoilProvider: InferenceProvider = {
     applyChatCompletionsParams(requestBody, { model, provider: "tinfoil", config, maxTokens });
 
     // Keep SDK-internal retries off so withRetry stays the single retry layer.
-    const timeoutSeconds = getLlmRequestTimeoutSeconds({ scope: config.inferenceScope });
+    const timeoutSeconds = getLlmRequestTimeoutSeconds({
+      scope: config.inferenceScope,
+      overrideSeconds: config.requestTimeoutSeconds,
+    });
     const response = await withRetry(async () => {
       try {
         return await client.chat.completions.create(requestBody as any, {

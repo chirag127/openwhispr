@@ -49,6 +49,60 @@ const { app } = require("electron");
 // Server-enforced trigger cap (openwhispr-api); enforced here so one oversized
 // trigger can't 400 the whole sync batch.
 const MAX_SNIPPET_TRIGGER_LENGTH = 100;
+
+// Fork-only: GitHub data sync. Discarded dictations never leave the device.
+const GITHUB_SYNC_SKIPPED_STATUS_LIST = ["discarded"];
+const GITHUB_SYNC_SKIPPED_STATUSES = GITHUB_SYNC_SKIPPED_STATUS_LIST.map((s) => `'${s}'`).join(
+  ", "
+);
+// Imported rows are pending with no cloud id, under the active account.
+const GITHUB_SYNC_KEYED = {
+  custom_dictionary: {
+    id: "client_dict_id",
+    key: "word",
+    insertSql:
+      "INSERT OR IGNORE INTO custom_dictionary (client_dict_id, word, source, created_at, updated_at, sync_status, cloud_id, account_id) VALUES (?, ?, ?, COALESCE(?, CURRENT_TIMESTAMP), COALESCE(?, CURRENT_TIMESTAMP), 'pending', NULL, ?)",
+    updateSql:
+      "UPDATE OR IGNORE custom_dictionary SET word = ?, source = ?, updated_at = COALESCE(?, updated_at), sync_status = 'pending' WHERE id = ?",
+    values(row, str) {
+      const id = str(row?.client_dict_id);
+      const word = str(row?.word);
+      if (!id || !word) return null;
+      const source = row.source === "learned" ? "learned" : "manual";
+      const updatedAt = str(row.updated_at);
+      return {
+        id,
+        key: word,
+        updatedAt,
+        insert: [id, word, source, str(row.created_at), updatedAt],
+        update: [word, source, updatedAt],
+      };
+    },
+  },
+  snippets: {
+    id: "client_snippet_id",
+    key: "trigger",
+    insertSql:
+      "INSERT OR IGNORE INTO snippets (client_snippet_id, trigger, replacement, created_at, updated_at, sync_status, cloud_id, account_id) VALUES (?, ?, ?, COALESCE(?, CURRENT_TIMESTAMP), COALESCE(?, CURRENT_TIMESTAMP), 'pending', NULL, ?)",
+    updateSql:
+      "UPDATE OR IGNORE snippets SET trigger = ?, replacement = ?, updated_at = COALESCE(?, updated_at), sync_status = 'pending' WHERE id = ?",
+    values(row, str) {
+      const id = str(row?.client_snippet_id);
+      const trigger = str(row?.trigger);
+      const replacement = str(row?.replacement);
+      if (!id || !trigger || !replacement) return null;
+      if (trigger.length > MAX_SNIPPET_TRIGGER_LENGTH) return null;
+      const updatedAt = str(row.updated_at);
+      return {
+        id,
+        key: trigger,
+        updatedAt,
+        insert: [id, trigger, replacement, str(row.created_at), updatedAt],
+        update: [trigger, replacement, updatedAt],
+      };
+    },
+  },
+};
 // Skill changes are stamped to the millisecond: a pull compares them with the server's own.
 const SKILL_NOW = "strftime('%Y-%m-%d %H:%M:%f', 'now')";
 // A skill state write that changes something Cloud backup carries (or brings a removed name
@@ -14871,6 +14925,155 @@ class DatabaseManager {
       debugLogger.error("Error removing speaker mapping", { error: error.message }, "database");
       throw error;
     }
+  }
+
+  // Fork-only: GitHub data sync (src/helpers/githubDataSync). Reads for the
+  // export and additive imports. An import never overwrites or deletes a local
+  // row: an id or folded key that already exists here is skipped.
+  getTranscriptionsForExport() {
+    if (!this.db) throw new Error("Database not initialized");
+    const scope = this._ownedRowScope("transcriptions");
+    return this.db
+      .prepare(
+        `SELECT client_transcription_id, text, raw_text, status, timestamp, created_at,
+                provider, model, route_kind, error_code, audio_duration_ms
+         FROM transcriptions
+         WHERE deleted_at IS NULL AND status NOT IN (${GITHUB_SYNC_SKIPPED_STATUSES})
+           AND client_transcription_id IS NOT NULL AND TRIM(client_transcription_id) != ''
+           AND ${scope.sql}
+         ORDER BY id ASC`
+      )
+      .all(...scope.params);
+  }
+
+  importTranscriptionsFromSync(rows) {
+    if (!this.db) throw new Error("Database not initialized");
+    const insert = this.db.prepare(
+      `INSERT OR IGNORE INTO transcriptions (
+         client_transcription_id, text, raw_text, status, timestamp, created_at, provider,
+         model, route_kind, error_code, audio_duration_ms, sync_status, cloud_id, account_id
+       ) VALUES (?, ?, ?, ?, COALESCE(?, CURRENT_TIMESTAMP), COALESCE(?, CURRENT_TIMESTAMP),
+         ?, ?, ?, ?, ?, 'pending', NULL, ?)`
+    );
+    const fetch = this.db.prepare("SELECT * FROM transcriptions WHERE id = ?");
+    const str = (value) => (typeof value === "string" && value ? value : null);
+    const inserted = [];
+    this.db.transaction(() => {
+      for (const row of Array.isArray(rows) ? rows : []) {
+        const id = str(row?.client_transcription_id)?.trim();
+        const text = str(row?.text);
+        const status = str(row?.status) || "completed";
+        if (!id || !text || GITHUB_SYNC_SKIPPED_STATUS_LIST.includes(status)) continue;
+        const duration = Number.isFinite(row.audio_duration_ms) ? row.audio_duration_ms : null;
+        const result = insert.run(
+          id,
+          text,
+          str(row.raw_text),
+          status,
+          str(row.timestamp),
+          str(row.created_at),
+          str(row.provider),
+          str(row.model),
+          str(row.route_kind),
+          str(row.error_code),
+          duration,
+          this.activeAccountId
+        );
+        if (result.changes > 0) inserted.push(fetch.get(result.lastInsertRowid));
+      }
+    })();
+    return { imported: inserted.length, rows: inserted };
+  }
+
+  getDictionaryForExport() {
+    if (!this.db) throw new Error("Database not initialized");
+    const scope = this._ownedRowScope("custom_dictionary");
+    return this.db
+      .prepare(
+        `SELECT client_dict_id, word, source, created_at, updated_at FROM custom_dictionary
+         WHERE deleted_at IS NULL AND client_dict_id IS NOT NULL AND ${scope.sql}
+         ORDER BY id ASC`
+      )
+      .all(...scope.params);
+  }
+
+  getSnippetsForExport() {
+    if (!this.db) throw new Error("Database not initialized");
+    const scope = this._ownedRowScope("snippets");
+    return this.db
+      .prepare(
+        `SELECT client_snippet_id, trigger, replacement, created_at, updated_at FROM snippets
+         WHERE deleted_at IS NULL AND client_snippet_id IS NOT NULL AND ${scope.sql}
+         ORDER BY id ASC`
+      )
+      .all(...scope.params);
+  }
+
+  getNotesForExport() {
+    if (!this.db) throw new Error("Database not initialized");
+    // Private-space notes only: team-space notes belong to other people too and
+    // never go to this user's own repository.
+    const scope = this._accountScopeCondition("notes");
+    return this.db
+      .prepare(
+        `SELECT client_note_id, title, content, enhanced_content, note_type, created_at, updated_at
+         FROM notes WHERE deleted_at IS NULL AND client_note_id IS NOT NULL AND ${scope.sql}
+           AND EXISTS (SELECT 1 FROM spaces export_space
+             WHERE export_space.id = notes.space_id AND export_space.kind = 'private')
+         ORDER BY id ASC`
+      )
+      .all(...scope.params);
+  }
+
+  // A key already used here (live or deleted) is skipped, so a local delete
+  // or a folded-key twin is never undone. Updates land only on this account's
+  // live row with the same client id, when the other device's edit is newer.
+  _importKeyedFromSync(table, { insert = [], update = [] } = {}) {
+    if (!this.db) throw new Error("Database not initialized");
+    const spec = GITHUB_SYNC_KEYED[table];
+    const scope = this._ownedRowScope(table);
+    const str = (value) => (typeof value === "string" && value.trim() ? value.trim() : null);
+    const keyTaken = this.db.prepare(
+      `SELECT id FROM ${table} WHERE fold_key(${spec.key}) = fold_key(?) AND ${scope.sql} LIMIT 1`
+    );
+    const twin = this.db.prepare(
+      `SELECT id FROM ${table} WHERE fold_key(${spec.key}) = fold_key(?) AND id != ?
+         AND deleted_at IS NULL AND ${scope.sql} LIMIT 1`
+    );
+    const byClient = this.db.prepare(
+      `SELECT * FROM ${table} WHERE ${spec.id} = ? AND deleted_at IS NULL AND ${scope.sql} LIMIT 1`
+    );
+    const insertStmt = this.db.prepare(spec.insertSql);
+    const updateStmt = this.db.prepare(spec.updateSql);
+    let imported = 0;
+    let updated = 0;
+    this.db.transaction(() => {
+      for (const row of Array.isArray(insert) ? insert : []) {
+        const values = spec.values(row, str);
+        if (!values) continue;
+        if (keyTaken.get(values.key, ...scope.params)) continue;
+        const result = insertStmt.run(...values.insert, this.activeAccountId);
+        if (result.changes > 0) imported += 1;
+      }
+      for (const row of Array.isArray(update) ? update : []) {
+        const values = spec.values(row, str);
+        if (!values) continue;
+        const existing = byClient.get(values.id, ...scope.params);
+        if (!existing) continue;
+        if (!isCloudEntryNewer(values.updatedAt, existing.updated_at)) continue;
+        if (twin.get(values.key, existing.id, ...scope.params)) continue;
+        if (updateStmt.run(...values.update, existing.id).changes > 0) updated += 1;
+      }
+    })();
+    return { imported, updated };
+  }
+
+  importDictionaryFromSync(changes) {
+    return this._importKeyedFromSync("custom_dictionary", changes);
+  }
+
+  importSnippetsFromSync(changes) {
+    return this._importKeyedFromSync("snippets", changes);
   }
 }
 

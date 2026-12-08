@@ -376,6 +376,9 @@ const {
 const { downsample24kTo16k, pcm16ToWav } = require("../utils/audioUtils");
 const postMigrationDetector = require("./postMigrationDetector");
 const screenContextCapture = require("./screenContextCapture");
+// Fork-only: "Also enhance" context and the raw-vs-cleaned paste swap.
+const { registerCleanupContextIpc } = require("./cleanupContext/registerIpc");
+const { createPasteSwapManager } = require("./pasteSwap");
 const { classifyToneAppCategory } = require("./toneAppCategories");
 const {
   DEFAULT_EXPECTED_SPEAKER_COUNT,
@@ -993,6 +996,12 @@ class IPCHandlers {
     // upload, bring-your-own-key upload, or local transcription + diarization
     // sharing one id), so a cancel can abort the exact job.
     this._uploadCancelRegistry = createUploadCancelRegistry();
+    // Fork-only: the latest paste, armed by the renderer to swap in the raw words.
+    this.pasteSwap = createPasteSwapManager({
+      clipboardManager: this.clipboardManager,
+      onResult: (result) => broadcastToWindows("paste-swap-result", result),
+      log: (message, meta) => debugLogger.debug(message, meta, "pasteSwap"),
+    });
     this._agentStreamRequests = new AgentStreamRequestRegistry();
     this._cloudReasonRequests = new AgentStreamRequestRegistry();
     this._cloudTranscriptionRequests = new AgentStreamRequestRegistry();
@@ -3018,6 +3027,8 @@ class IPCHandlers {
       // runs in the background: a stalled AT-SPI peer would otherwise hold the
       // microphone for seconds (#1944). Its consumers wait for it themselves.
       void this.selectionManager?.captureTarget?.();
+      // A new dictation makes the previous paste's swap stale.
+      this.pasteSwap?.invalidate();
       const pid = (await this.textEditMonitor?.captureTargetPid?.()) ?? null;
       return { success: true, pid };
     });
@@ -5737,6 +5748,12 @@ class IPCHandlers {
         };
       }
       const pasted = pasteResult?.pasted !== false;
+      // Fork-only: remember exactly what went out, so a swap backspaces over it.
+      if (raw !== true) {
+        this.pasteSwap?.recordPaste(
+          pasted ? { text, pastedText: textToPaste, target: targetWindow ? winTarget : null } : {}
+        );
+      }
       debugLogger.debug("[AutoLearn] Paste completed", {
         autoLearnEnabled: this._autoLearnEnabled,
         hasMonitor: !!this.textEditMonitor,
@@ -5768,6 +5785,11 @@ class IPCHandlers {
         ...(pasteResult?.reason ? { reason: pasteResult.reason } : {}),
       };
     });
+
+    // Fork-only: swap the latest cleaned paste for the raw words (and back).
+    ipcMain.handle("paste-swap-arm", async (_event, payload) => this.pasteSwap.arm(payload));
+    ipcMain.handle("paste-swap-execute", async () => this.pasteSwap.execute());
+    ipcMain.on("paste-swap-disarm", () => this.pasteSwap.disarm());
 
     ipcMain.handle("check-accessibility-permission", async (_event, silent = false) => {
       return this.clipboardManager.checkAccessibilityPermissions(silent);
@@ -8553,7 +8575,10 @@ class IPCHandlers {
     handleRemoteProduct(
       "process-anthropic-reasoning",
       async (event, text, modelId, _agentName, config) => {
-        const timeoutSeconds = getLlmRequestTimeoutSeconds({ scope: config?.inferenceScope });
+        const timeoutSeconds = getLlmRequestTimeoutSeconds({
+          scope: config?.inferenceScope,
+          overrideSeconds: config?.requestTimeoutSeconds,
+        });
         const timeoutSignal = AbortSignal.timeout(timeoutSeconds * 1000);
         try {
           const apiKey = this.environmentManager.getAnthropicKey();
@@ -9055,6 +9080,21 @@ class IPCHandlers {
           } else panel.showInactive();
         }
       }
+    });
+
+    // Fork-only: the "Also enhance" context bundle, gathered at hotkey press.
+    // The screenshot follows the same held-policy gate as capture-screen-context.
+    registerCleanupContextIpc({
+      ipcMain,
+      deps: {
+        selectionManager: this.selectionManager,
+        databaseManager: this.databaseManager,
+        screenContextCapture,
+        getScreenContextPolicy: () => {
+          const held = this.effectivePolicyManager?.getCurrent?.();
+          return { allowed: !!held && held.status !== "error" && !isScreenContextBlocked(held) };
+        },
+      },
     });
 
     // Snapshot the launch-time TCC status so a mid-session grant (which macOS

@@ -26,6 +26,11 @@ import type {
 import type { CalendarAccount, MicrosoftCalendarAccount } from "../types/calendar";
 import { normalizeEmailDraftTarget, type EmailDraftTargetSetting } from "../utils/emailDraftTarget";
 import { normalizeToneStyles, type ToneStyles } from "../config/toneStyle";
+import {
+  DEFAULT_CLEANUP_APP_PROFILES,
+  normalizeCleanupAppProfiles,
+  type CleanupAppProfile,
+} from "../config/cleanupAppProfiles";
 import { PROMPT_KIND_LIST, type PromptKind } from "../config/prompts/registry";
 import { sweepRetiredPromptOverrides } from "../config/retiredPrompts";
 import {
@@ -571,6 +576,55 @@ function initializeAutoUpdatesDefault() {
 
 initializeAutoUpdatesDefault();
 
+// Fork-only numeric settings: default and range. Tokens are unlimited on this
+// fork, so the defaults are generous. Defaults stay in memory until changed.
+export const FORK_NUMBER_LIMITS = {
+  cleanupEnhanceTimeoutSeconds: { fallback: 120, min: 30, max: 600 },
+  cleanupEnhanceMaxTokens: { fallback: 16384, min: 1024, max: 64000 },
+  cleanupContextClaudeMessages: { fallback: 40, min: 0, max: 500 },
+  cleanupContextTerminalLines: { fallback: 400, min: 0, max: 5000 },
+  cleanupContextHistoryCount: { fallback: 20, min: 0, max: 200 },
+  cleanupContextRecentCount: { fallback: 10, min: 0, max: 50 },
+  cleanupContextRecentMinutes: { fallback: 60, min: 1, max: 1440 },
+  cleanupContextSurroundingChars: { fallback: 4000, min: 0, max: 50000 },
+  cleanupContextGitCommits: { fallback: 10, min: 0, max: 50 },
+  githubSyncIntervalMinutes: { fallback: 15, min: 5, max: 1440 },
+} as const;
+
+export type ForkNumberKey = keyof typeof FORK_NUMBER_LIMITS;
+
+const isForkNumberKey = (key: string): key is ForkNumberKey =>
+  Object.hasOwn(FORK_NUMBER_LIMITS, key);
+
+/** A fork number within its range, rounded; anything unreadable is the default. */
+export function clampForkNumber(key: ForkNumberKey, raw: unknown): number {
+  const { fallback, min, max } = FORK_NUMBER_LIMITS[key];
+  const n = raw === null || raw === undefined || raw === "" ? Number.NaN : Number(raw);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.round(Math.min(max, Math.max(min, n)));
+}
+
+function readForkNumber(key: ForkNumberKey): number {
+  return clampForkNumber(key, isBrowser ? localStorage.getItem(key) : null);
+}
+
+function createForkNumberSetter(key: ForkNumberKey) {
+  return (value: number) => {
+    const clamped = clampForkNumber(key, value);
+    if (isBrowser) localStorage.setItem(key, String(clamped));
+    useSettingsStore.setState({ [key]: clamped });
+  };
+}
+
+export const DEFAULT_PASTE_SWAP_HOTKEY = "CommandOrControl+Alt+Z";
+export const DEFAULT_GITHUB_SYNC_REPO_URL = "https://github.com/chirag127/openwhispr-data.git";
+
+// Unset reads as the in-memory seeds; nothing is written until the user saves.
+function readCleanupAppProfiles(): readonly CleanupAppProfile[] {
+  const stored = isBrowser ? localStorage.getItem("cleanupAppProfiles") : null;
+  return stored === null ? DEFAULT_CLEANUP_APP_PROFILES : normalizeCleanupAppProfiles(stored);
+}
+
 const BOOLEAN_SETTINGS = new Set([
   "useLocalWhisper",
   "meetingUseLocalWhisper",
@@ -621,6 +675,20 @@ const BOOLEAN_SETTINGS = new Set([
   "gcalPrimaryOnly",
   "mcalPrimaryOnly",
   "appleCalendarConnected",
+  // Fork-only: Also enhance, its context sources and GitHub data sync.
+  "cleanupEnhanceEnabled",
+  "cleanupAutoLearnTerms",
+  "cleanupPasteSwapNotice",
+  "cleanupContextScreenshot",
+  "cleanupContextCursorText",
+  "cleanupContextAppInfo",
+  "cleanupContextRecentDictations",
+  "cleanupContextClaudeSession",
+  "cleanupContextTerminal",
+  "cleanupContextHistory",
+  "cleanupContextGit",
+  "githubSyncEnabled",
+  "githubSyncIncludeNotes",
 ]);
 
 const ARRAY_SETTINGS = new Set([
@@ -642,6 +710,7 @@ const NUMERIC_SETTINGS = new Set([
   "whisperVadMaxSpeechDurationS",
   "whisperVadSpeechPadMs",
   "whisperVadSamplesOverlap",
+  ...Object.keys(FORK_NUMBER_LIMITS),
 ]);
 
 const WHISPER_VAD_DEFAULTS = whisperVadConstants.DEFAULTS;
@@ -1333,6 +1402,36 @@ export interface SettingsState
   defaultSummaryTemplateId: string;
   toneStyleEnabled: boolean;
   toneStyles: ToneStyles;
+
+  // Fork-only: Also enhance, its context sources, per-app profiles, the paste
+  // swap and GitHub data sync (see FORK.md).
+  cleanupEnhanceEnabled: boolean;
+  cleanupEnhanceTimeoutSeconds: number;
+  cleanupEnhanceMaxTokens: number;
+  cleanupAutoLearnTerms: boolean;
+  cleanupPasteSwapNotice: boolean;
+  pasteSwapHotkey: string;
+  cleanupContextScreenshot: boolean;
+  cleanupContextCursorText: boolean;
+  cleanupContextAppInfo: boolean;
+  cleanupContextRecentDictations: boolean;
+  cleanupContextClaudeSession: boolean;
+  cleanupContextTerminal: boolean;
+  cleanupContextHistory: boolean;
+  cleanupContextGit: boolean;
+  cleanupContextClaudeMessages: number;
+  cleanupContextTerminalLines: number;
+  cleanupContextHistoryCount: number;
+  cleanupContextRecentCount: number;
+  cleanupContextRecentMinutes: number;
+  cleanupContextSurroundingChars: number;
+  cleanupContextGitCommits: number;
+  cleanupAppProfiles: readonly CleanupAppProfile[];
+  githubSyncEnabled: boolean;
+  githubSyncRepoUrl: string;
+  githubSyncIntervalMinutes: number;
+  githubSyncIncludeNotes: boolean;
+
   useDictationAgentVisionModel: boolean;
   dictationAgentVisionMode: InferenceMode;
   dictationAgentVisionProvider: string;
@@ -1366,6 +1465,32 @@ export interface SettingsState
   setVoiceAgentScreenContext: (value: boolean) => void;
   setToneStyleEnabled: (value: boolean) => void;
   setToneStyles: (styles: ToneStyles) => void;
+  setCleanupEnhanceEnabled: (value: boolean) => void;
+  setCleanupEnhanceTimeoutSeconds: (value: number) => void;
+  setCleanupEnhanceMaxTokens: (value: number) => void;
+  setCleanupAutoLearnTerms: (value: boolean) => void;
+  setCleanupPasteSwapNotice: (value: boolean) => void;
+  setPasteSwapHotkey: (value: string) => void;
+  setCleanupContextScreenshot: (value: boolean) => void;
+  setCleanupContextCursorText: (value: boolean) => void;
+  setCleanupContextAppInfo: (value: boolean) => void;
+  setCleanupContextRecentDictations: (value: boolean) => void;
+  setCleanupContextClaudeSession: (value: boolean) => void;
+  setCleanupContextTerminal: (value: boolean) => void;
+  setCleanupContextHistory: (value: boolean) => void;
+  setCleanupContextGit: (value: boolean) => void;
+  setCleanupContextClaudeMessages: (value: number) => void;
+  setCleanupContextTerminalLines: (value: number) => void;
+  setCleanupContextHistoryCount: (value: number) => void;
+  setCleanupContextRecentCount: (value: number) => void;
+  setCleanupContextRecentMinutes: (value: number) => void;
+  setCleanupContextSurroundingChars: (value: number) => void;
+  setCleanupContextGitCommits: (value: number) => void;
+  setCleanupAppProfiles: (profiles: unknown) => void;
+  setGithubSyncEnabled: (value: boolean) => void;
+  setGithubSyncRepoUrl: (value: string) => void;
+  setGithubSyncIntervalMinutes: (value: number) => void;
+  setGithubSyncIncludeNotes: (value: boolean) => void;
   setEmailDraftTarget: (value: EmailDraftTargetSetting) => void;
   setDefaultSummaryTemplateId: (clientId: string) => void;
   setUseDictationAgentVisionModel: (value: boolean) => void;
@@ -2346,6 +2471,32 @@ export const useSettingsStore = create<SettingsState>()((set, get) => ({
   defaultSummaryTemplateId: readString("defaultSummaryTemplateId", GENERATE_NOTES_KEY),
   toneStyleEnabled: readBoolean("toneStyleEnabled", false),
   toneStyles: normalizeToneStyles(readString("toneStyles", "")),
+  cleanupEnhanceEnabled: readBoolean("cleanupEnhanceEnabled", true),
+  cleanupEnhanceTimeoutSeconds: readForkNumber("cleanupEnhanceTimeoutSeconds"),
+  cleanupEnhanceMaxTokens: readForkNumber("cleanupEnhanceMaxTokens"),
+  cleanupAutoLearnTerms: readBoolean("cleanupAutoLearnTerms", true),
+  cleanupPasteSwapNotice: readBoolean("cleanupPasteSwapNotice", true),
+  pasteSwapHotkey: readString("pasteSwapHotkey", DEFAULT_PASTE_SWAP_HOTKEY),
+  cleanupContextScreenshot: readBoolean("cleanupContextScreenshot", true),
+  cleanupContextCursorText: readBoolean("cleanupContextCursorText", true),
+  cleanupContextAppInfo: readBoolean("cleanupContextAppInfo", true),
+  cleanupContextRecentDictations: readBoolean("cleanupContextRecentDictations", true),
+  cleanupContextClaudeSession: readBoolean("cleanupContextClaudeSession", true),
+  cleanupContextTerminal: readBoolean("cleanupContextTerminal", true),
+  cleanupContextHistory: readBoolean("cleanupContextHistory", true),
+  cleanupContextGit: readBoolean("cleanupContextGit", true),
+  cleanupContextClaudeMessages: readForkNumber("cleanupContextClaudeMessages"),
+  cleanupContextTerminalLines: readForkNumber("cleanupContextTerminalLines"),
+  cleanupContextHistoryCount: readForkNumber("cleanupContextHistoryCount"),
+  cleanupContextRecentCount: readForkNumber("cleanupContextRecentCount"),
+  cleanupContextRecentMinutes: readForkNumber("cleanupContextRecentMinutes"),
+  cleanupContextSurroundingChars: readForkNumber("cleanupContextSurroundingChars"),
+  cleanupContextGitCommits: readForkNumber("cleanupContextGitCommits"),
+  cleanupAppProfiles: readCleanupAppProfiles(),
+  githubSyncEnabled: readBoolean("githubSyncEnabled", true),
+  githubSyncRepoUrl: readString("githubSyncRepoUrl", DEFAULT_GITHUB_SYNC_REPO_URL),
+  githubSyncIntervalMinutes: readForkNumber("githubSyncIntervalMinutes"),
+  githubSyncIncludeNotes: readBoolean("githubSyncIncludeNotes", true),
   useDictationAgentVisionModel: readBoolean("useDictationAgentVisionModel", false),
   // Cloud already vision-routes screenshot commands, so the override is BYOK-only.
   dictationAgentVisionMode: "providers" as InferenceMode,
@@ -2396,6 +2547,36 @@ export const useSettingsStore = create<SettingsState>()((set, get) => ({
     if (isBrowser) localStorage.setItem("toneStyles", JSON.stringify(styles));
     useSettingsStore.setState({ toneStyles: styles });
   },
+  setCleanupEnhanceEnabled: createBooleanSetter("cleanupEnhanceEnabled"),
+  setCleanupEnhanceTimeoutSeconds: createForkNumberSetter("cleanupEnhanceTimeoutSeconds"),
+  setCleanupEnhanceMaxTokens: createForkNumberSetter("cleanupEnhanceMaxTokens"),
+  setCleanupAutoLearnTerms: createBooleanSetter("cleanupAutoLearnTerms"),
+  setCleanupPasteSwapNotice: createBooleanSetter("cleanupPasteSwapNotice"),
+  setPasteSwapHotkey: createStringSetter("pasteSwapHotkey"),
+  setCleanupContextScreenshot: createBooleanSetter("cleanupContextScreenshot"),
+  setCleanupContextCursorText: createBooleanSetter("cleanupContextCursorText"),
+  setCleanupContextAppInfo: createBooleanSetter("cleanupContextAppInfo"),
+  setCleanupContextRecentDictations: createBooleanSetter("cleanupContextRecentDictations"),
+  setCleanupContextClaudeSession: createBooleanSetter("cleanupContextClaudeSession"),
+  setCleanupContextTerminal: createBooleanSetter("cleanupContextTerminal"),
+  setCleanupContextHistory: createBooleanSetter("cleanupContextHistory"),
+  setCleanupContextGit: createBooleanSetter("cleanupContextGit"),
+  setCleanupContextClaudeMessages: createForkNumberSetter("cleanupContextClaudeMessages"),
+  setCleanupContextTerminalLines: createForkNumberSetter("cleanupContextTerminalLines"),
+  setCleanupContextHistoryCount: createForkNumberSetter("cleanupContextHistoryCount"),
+  setCleanupContextRecentCount: createForkNumberSetter("cleanupContextRecentCount"),
+  setCleanupContextRecentMinutes: createForkNumberSetter("cleanupContextRecentMinutes"),
+  setCleanupContextSurroundingChars: createForkNumberSetter("cleanupContextSurroundingChars"),
+  setCleanupContextGitCommits: createForkNumberSetter("cleanupContextGitCommits"),
+  setCleanupAppProfiles: (profiles) => {
+    const normalized = normalizeCleanupAppProfiles(profiles);
+    if (isBrowser) localStorage.setItem("cleanupAppProfiles", JSON.stringify(normalized));
+    useSettingsStore.setState({ cleanupAppProfiles: normalized });
+  },
+  setGithubSyncEnabled: createBooleanSetter("githubSyncEnabled"),
+  setGithubSyncRepoUrl: createStringSetter("githubSyncRepoUrl"),
+  setGithubSyncIntervalMinutes: createForkNumberSetter("githubSyncIntervalMinutes"),
+  setGithubSyncIncludeNotes: createBooleanSetter("githubSyncIncludeNotes"),
   setUseDictationAgentVisionModel: createBooleanSetter("useDictationAgentVisionModel"),
   setDictationAgentVisionProvider: createStringSetter("dictationAgentVisionProvider"),
   setDictationAgentVisionModel: createStringSetter("dictationAgentVisionModel"),
@@ -3637,7 +3818,10 @@ export function selectPolicyEffectiveSettings(
   const writable = effective as unknown as Record<string, unknown>;
   const blockedLocalScopes: PolicyBlockedLocalScope[] = [];
 
-  if (!isScreenContextAllowed(policyState)) writable.voiceAgentScreenContext = false;
+  if (!isScreenContextAllowed(policyState)) {
+    writable.voiceAgentScreenContext = false;
+    writable.cleanupContextScreenshot = false;
+  }
 
   for (const keys of TRANSCRIPTION_CONTEXT_KEYS) {
     const rawSelection = getTranscriptionSelection(state, keys.context);
@@ -4928,6 +5112,8 @@ export async function initializeSettings(): Promise<void> {
         value = snapMicWarmHold(parsed);
       } else if (key === "meetingMicChannel") {
         value = snapMeetingMicChannel(parsed);
+      } else if (isForkNumberKey(key)) {
+        value = clampForkNumber(key, parsed);
       } else {
         value = parsed;
       }
@@ -4937,6 +5123,8 @@ export async function initializeSettings(): Promise<void> {
       value = normalizeEmailDraftTarget(newValue);
     } else if (key === "toneStyles") {
       value = normalizeToneStyles(newValue);
+    } else if (key === "cleanupAppProfiles") {
+      value = normalizeCleanupAppProfiles(newValue);
     } else {
       value = newValue;
     }

@@ -196,7 +196,7 @@ export const openaiProvider: InferenceProvider = {
     });
 
     const systemPrompt = config.systemPrompt || ctx.getSystemPrompt(agentName, config);
-    const userContent = config.systemPrompt ? text : wrapCleanupTranscript(text);
+    const userContent = config.systemPrompt ? text : wrapCleanupTranscript(text, config);
     const imageDataUrl = config.screenContext
       ? `data:${config.screenContext.mediaType};base64,${config.screenContext.data}`
       : null;
@@ -289,7 +289,10 @@ export const openaiProvider: InferenceProvider = {
         const nextBase = endpointCandidates[index + 1]?.base;
         const switchesBase = nextBase !== undefined && nextBase !== base;
         const controller = new AbortController();
-        const timeoutSeconds = getLlmRequestTimeoutSeconds({ scope: config.inferenceScope });
+        const timeoutSeconds = getLlmRequestTimeoutSeconds({
+          scope: config.inferenceScope,
+          overrideSeconds: config.requestTimeoutSeconds,
+        });
         const timeoutId = setTimeout(() => controller.abort(), timeoutSeconds * 1000);
         const unlinkCancel = abortOnCancel(config.requestId, controller);
         let readingBody = false;

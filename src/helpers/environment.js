@@ -55,6 +55,26 @@ const PERSISTED_KEYS = [
   "OPENWHISPR_MODEL_REGISTRY_MODE",
 ];
 
+// Fork-only: the .env settings GitHub data sync may copy between devices.
+// No secret, hotkey, GPU, local-model or log-level key: those stay per device.
+const NON_SECRET_ENV_KEYS = [
+  "DICTATION_LANGUAGE",
+  "CLEANUP_PROVIDER",
+  "DICTATION_AGENT_PROVIDER",
+  "ACTIVATION_MODE",
+  "FLOATING_ICON_AUTO_HIDE",
+  "PANEL_START_POSITION",
+  "START_MINIMIZED",
+  "UI_LANGUAGE",
+  "BEDROCK_REGION",
+  "AZURE_OPENAI_ENDPOINT",
+  "AZURE_OPENAI_DEPLOYMENT",
+  "AZURE_OPENAI_API_VERSION",
+  "VERTEX_PROJECT",
+  "VERTEX_LOCATION",
+  "OPENWHISPR_MODEL_REGISTRY_MODE",
+];
+
 // .env holds one KEY=value line per setting. dotenv starts a new line at CR,
 // LF, U+2028 and U+2029, so a value holding one would add variables of its
 // sender's choosing; NUL can't be held by an environment variable at all.
@@ -659,3 +679,4 @@ for (const k of BYOK_API_KEYS) {
 }
 
 module.exports = EnvironmentManager;
+module.exports.NON_SECRET_ENV_KEYS = NON_SECRET_ENV_KEYS;

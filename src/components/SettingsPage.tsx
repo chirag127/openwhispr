@@ -109,6 +109,11 @@ import ChatAgentSettings from "./settings/ChatAgentSettings";
 import DictationAgentSettings from "./settings/DictationAgentSettings";
 import DictationTranslationSettings from "./settings/DictationTranslationSettings";
 import DictationCleanupSettings from "./settings/DictationCleanupSettings";
+// Fork-only: Also enhance, its context, per-app profiles and GitHub data sync.
+import CleanupEnhanceSettings from "./settings/CleanupEnhanceSettings";
+import CleanupContextSourcesSettings from "./settings/CleanupContextSourcesSettings";
+import CleanupAppProfilesSettings from "./settings/CleanupAppProfilesSettings";
+import GitHubDataSyncSettings from "./settings/GitHubDataSyncSettings";
 import InferenceConfigEditor from "./settings/InferenceConfigEditor";
 import { MeetingTranscriptionPanel } from "./settings/MeetingSettings";
 import { UploadTranscriptionPanel } from "./settings/UploadSettings";
@@ -4123,6 +4128,11 @@ EOF`,
               </SettingsPanel>
             </div>
 
+            {/* Fork-only: GitHub data sync replaces the paid cloud backup; no sign-in needed. */}
+            <div className="border-t border-border/70 pt-6">
+              <GitHubDataSyncSettings />
+            </div>
+
             {/* Audio Retention */}
             <div className="border-t border-border/70 pt-6">
               <SectionHeader
@@ -4865,6 +4875,15 @@ EOF`,
                   }}
                   toast={toast}
                 />
+                <div className="border-t border-border/70 pt-6">
+                  <CleanupEnhanceSettings />
+                </div>
+                <div className="border-t border-border/70 pt-6">
+                  <CleanupContextSourcesSettings />
+                </div>
+                <div className="border-t border-border/70 pt-6">
+                  <CleanupAppProfilesSettings />
+                </div>
                 <div className="border-t border-border/70 pt-6">
                   <SectionHeader
                     title={t("settingsPage.prompts.title")}

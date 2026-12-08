@@ -3575,6 +3575,124 @@
           "noPaidSeat": "Kein bezahlter Platz"
         }
       }
+    },
+    "cleanupEnhance": {
+      "title": "Zusätzlich verbessern",
+      "description": "Lassen Sie das Bereinigungsmodell auch falsch verstandene Wörter korrigieren, Prompts umschreiben und Text für die Ziel-App formatieren.",
+      "enable": "Zusätzlich verbessern",
+      "enableDescription": "Nutzt Kontext aus Bildschirm und Apps, um Namen, Pfade und Fachbegriffe zu korrigieren, ausschweifende Sprache in klare Prompts für Claude Code, Codex und Chatfelder zu verwandeln und Text für die Ziel-App zu formatieren.",
+      "timeout": "Zeitlimit für die Verbesserung (Sekunden)",
+      "timeoutDescription": "Wie lange auf eine verbesserte Bereinigung gewartet wird, bevor Ihr Originaltext eingefügt wird. Viel Kontext oder ein Screenshot können langsam sein.",
+      "maxTokens": "Maximale Ausgabe-Tokens",
+      "autoLearn": "Korrigierte Begriffe lernen",
+      "autoLearnDescription": "Wenn die Verbesserung einen Namen oder Begriff anhand des Kontexts korrigiert, wird er Ihrem Benutzerwörterbuch hinzugefügt.",
+      "pasteSwapNotice": "Original und bereinigten Text nach dem Einfügen zeigen",
+      "pasteSwapNoticeDescription": "Zeigt nach jedem Einfügen kurz Ihre Originalwörter an, die Sie mit einem Klick stattdessen einfügen können.",
+      "pasteSwapHotkey": "Tastenkürzel zum Tauschen",
+      "pasteSwapHotkeyHelp": "Wirkt nur 15 Sekunden nach dem Einfügen. Leer lassen, um nur per Klick zu tauschen. Solange es aktiv ist, kann es auf manchen Tastaturbelegungen AltGr+Z blockieren.",
+      "cloudModeUnsupported": "„Zusätzlich verbessern“ funktioniert mit Ihrem eigenen API-Schlüssel oder einem lokalen Modell. Die Bereinigung über OpenWhispr Cloud nutzt es nicht.",
+      "customPromptNote": "Sie verwenden einen eigenen Bereinigungs-Prompt. Die Anweisungen zur Verbesserung werden danach angefügt."
+    },
+    "cleanupContext": {
+      "title": "Kontext für die Verbesserung",
+      "description": "Wählen Sie, was das Bereinigungsmodell bei jedem Diktat sieht, wenn „Zusätzlich verbessern“ aktiv ist.",
+      "privacyNote": "Der Kontext wird unverändert und ohne Schwärzung an Ihren Bereinigungsanbieter gesendet. Passwortfelder werden immer übersprungen. Deaktivieren Sie jede Quelle, die nicht gesendet werden soll.",
+      "policyBlocked": "Die Richtlinie Ihrer Organisation erlaubt keine Bildschirmaufnahme, daher ist die Screenshot-Quelle aus.",
+      "unavailableUntilRestart": "Starten Sie OpenWhispr neu, um Kontextquellen zu nutzen.",
+      "sources": {
+        "screenshot": {
+          "label": "Screenshot des aktiven Fensters",
+          "description": "Erfasst beim Drücken des Tastenkürzels nur das Fenster, in das Sie diktieren."
+        },
+        "cursorText": {
+          "label": "Text um den Cursor",
+          "description": "Markierter Text und der Text um den Cursor im fokussierten Feld."
+        },
+        "appInfo": {
+          "label": "App-Name und Fenstertitel",
+          "description": "Die App und der Fenstertitel, in die Sie diktieren."
+        },
+        "recentDictations": {
+          "label": "Letzte Diktate",
+          "description": "Ihre neuesten Diktate der letzten Minuten."
+        },
+        "claudeSession": {
+          "label": "Claude-Code-Sitzung",
+          "description": "Die letzten Nachrichten der passenden Claude-Code-Sitzung auf diesem Computer."
+        },
+        "terminal": {
+          "label": "Terminalausgabe",
+          "description": "Die letzten Zeilen im Terminal, in das Sie diktieren."
+        },
+        "history": {
+          "label": "OpenWhispr-Verlauf",
+          "description": "Aktuelle Paare aus Original- und bereinigtem Text aus Ihrem Verlauf."
+        },
+        "git": {
+          "label": "Git-Status",
+          "description": "Branch, Namen geänderter Dateien und aktuelle Commit-Titel des aktiven Repositorys."
+        }
+      },
+      "limits": {
+        "claudeMessages": "Claude-Code-Nachrichten",
+        "terminalLines": "Terminalzeilen",
+        "historyCount": "Verlaufseinträge",
+        "recentCount": "Letzte Diktate",
+        "recentMinutes": "Letzte Diktate aus den letzten (Minuten)",
+        "surroundingChars": "Zeichen um den Cursor",
+        "gitCommits": "Letzte Commits"
+      }
+    },
+    "cleanupAppProfiles": {
+      "title": "App-Profile",
+      "description": "Schalten Sie „Zusätzlich verbessern“ für bestimmte Apps ein oder aus und fügen Sie für jede App eigene Anweisungen hinzu.",
+      "add": "App hinzufügen",
+      "remove": "Entfernen",
+      "label": "Bezeichnung",
+      "exe": "Programmdatei",
+      "exePlaceholderHelp": "Der Name der Programmdatei der App, etwa code.exe oder windowsterminal.exe.",
+      "titleIncludes": "Fenstertitel enthält (optional)",
+      "enhance": "Zusätzlich verbessern",
+      "enhanceInherit": "Globale Einstellung verwenden",
+      "enhanceOn": "Ein",
+      "enhanceOff": "Aus",
+      "instructions": "Anweisungen",
+      "instructionsHelp": "Wird an den Bereinigungs-Prompt angefügt, wenn Sie in diese App diktieren. Bis zu 4.000 Zeichen.",
+      "empty": "Noch keine App-Profile.",
+      "save": "Speichern",
+      "saved": "Profile gespeichert",
+      "invalidExe": "Geben Sie den Namen einer Programmdatei ein, etwa code.exe."
+    },
+    "githubSync": {
+      "title": "GitHub-Datensynchronisierung",
+      "description": "Sichert Verlaufstexte, Wörterbuch, Snippets, Notizen und Einstellungen in Ihrem privaten GitHub-Repository. Audio, API-Schlüssel und Anmelde-Tokens werden nie übertragen.",
+      "enable": "Mit GitHub synchronisieren",
+      "repoUrl": "Repository-URL",
+      "repoUrlHelp": "Ein privates Repository, das Ihnen gehört. OpenWhispr nutzt Ihr installiertes Git und dessen gespeicherte Anmeldedaten und speichert kein Token.",
+      "interval": "Synchronisieren alle (Minuten)",
+      "intervalHelp": "OpenWhispr synchronisiert auch beim Beenden.",
+      "includeNotes": "Notizen einbeziehen",
+      "syncNow": "Jetzt synchronisieren",
+      "syncing": "Wird synchronisiert…",
+      "lastResult": "Letzte Synchronisierung",
+      "never": "Nie",
+      "nextRun": "Nächste Synchronisierung: {{time}}",
+      "success": "Synchronisiert",
+      "imported": "Importiert: {{total}}",
+      "exported": "Exportiert: {{total}}",
+      "unavailableUntilRestart": "Starten Sie OpenWhispr neu, um die GitHub-Datensynchronisierung zu nutzen.",
+      "errors": {
+        "GIT_MISSING": "Git ist nicht installiert oder nicht im PATH. Installieren Sie Git und versuchen Sie es erneut.",
+        "NOT_CONFIGURED": "Geben Sie eine Repository-URL ein, um die Synchronisierung zu starten.",
+        "INVALID_URL": "Diese Repository-URL ist ungültig. Verwenden Sie eine https://github.com/-Adresse.",
+        "AUTH_FAILED": "GitHub hat die Anmeldung abgelehnt. Prüfen Sie die von Git gespeicherten Anmeldedaten, etwa mit gh auth login.",
+        "NETWORK": "GitHub ist nicht erreichbar. Die Synchronisierung wird später erneut versucht.",
+        "PUSH_REJECTED": "GitHub hat den Push abgelehnt, weil sich das Repository geändert hat. Die Synchronisierung wird später erneut versucht.",
+        "TIMEOUT": "Git hat zu lange nicht geantwortet. Die Synchronisierung wird später erneut versucht.",
+        "IMPORT_FAILED": "Die heruntergeladenen Daten konnten nicht importiert werden. Ihre lokalen Daten wurden nicht geändert.",
+        "GIT_FAILED": "Ein Git-Befehl ist fehlgeschlagen. Die Synchronisierung wird später erneut versucht.",
+        "LOCKED": "Ein anderer Git-Prozess verwendet den Synchronisierungsordner. Die Synchronisierung wird später erneut versucht."
+      }
     }
   },
   "models": {
@@ -7319,5 +7437,30 @@
     "unavailable": "Dein Link konnte nicht geprüft werden. Versuche es erneut oder leere das Feld, um fortzufahren.",
     "privacy": "Creator-Links sind mit deinen aktuellen Tracking-Einstellungen nicht verfügbar. Leere das Feld, um fortzufahren.",
     "review": "Dein Link ist zur Prüfung gespeichert."
+  },
+  "pasteSwap": {
+    "titleCleaned": "Bereinigter Text eingefügt",
+    "titleEnhanced": "Verbesserter Text eingefügt",
+    "rawPreview": "Sie sagten: {{text}}",
+    "pasteRaw": "Original einfügen",
+    "pasteCleaned": "Bereinigt einfügen",
+    "copyRaw": "Original kopieren",
+    "copied": "Originaltext kopiert",
+    "hotkeyHint": "{{hotkey}} drücken zum Tauschen",
+    "swapFailed": "Der Text konnte nicht getauscht werden. Kopieren Sie stattdessen Ihre Originalwörter.",
+    "notSwappable": {
+      "multilineTerminal": "Mehrzeiliger Text kann in einem Terminal nicht getauscht werden. Kopieren Sie stattdessen Ihre Originalwörter.",
+      "tooLong": "Dieser Text ist zu lang zum Tauschen. Kopieren Sie stattdessen Ihre Originalwörter.",
+      "noTarget": "Die App, in die Sie diktiert haben, ist nicht mehr da. Kopieren Sie stattdessen Ihre Originalwörter.",
+      "unsupportedPlatform": "Tauschen funktioniert nur unter Windows. Kopieren Sie stattdessen Ihre Originalwörter.",
+      "stale": "Dieses Einfügen ist zu alt zum Tauschen.",
+      "focusChanged": "Ein anderes Fenster hat jetzt den Fokus, daher wurde der Text nicht getauscht. Kopieren Sie stattdessen Ihre Originalwörter."
+    }
+  },
+  "notices": {
+    "cleanupContext": {
+      "screenshotSkipped": "Das Modell hat den Screenshot nicht angenommen, daher lief die Bereinigung ohne ihn.",
+      "learnedTerms": "Zum Wörterbuch hinzugefügt: {{terms}}"
+    }
   }
 }

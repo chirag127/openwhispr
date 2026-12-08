@@ -5,6 +5,7 @@ import { getLlmDictionaryWords } from "../utils/snippets";
 import type { InferenceScope } from "../config/inferenceScopes";
 import type { DictationToneStyle } from "../config/toneStyle";
 import type { ScreenContextImage } from "../types/electron";
+import type { CleanupAppInstructions, EnhanceContext } from "../config/prompts/enhance";
 
 export interface ReasoningConfig {
   maxTokens?: number;
@@ -44,6 +45,17 @@ export interface ReasoningConfig {
   requestId?: string;
   requiresAgent?: boolean;
   inferenceScope?: InferenceScope;
+  /**
+   * Fork "Also enhance", dictation cleanup only: the enhance suffix, the
+   * `<context>` block and the corrected-terms trailer. Plain data only: some
+   * providers send the whole config over IPC, where a function can't go.
+   */
+  enhance?: boolean;
+  enhanceContext?: EnhanceContext;
+  /** Fork per-app profile: the user's own instructions for the target app. */
+  appInstructions?: CleanupAppInstructions;
+  /** Fork: replaces the non-streaming client deadline (an enhanced cleanup is slower). */
+  requestTimeoutSeconds?: number;
 }
 
 export abstract class BaseReasoningService {
@@ -70,7 +82,8 @@ export abstract class BaseReasoningService {
       config.language ?? this.getPreferredLanguage(),
       this.getUiLanguage(),
       config.toneStyle,
-      config.cleanupScript
+      config.cleanupScript,
+      { enhance: config.enhance, appInstructions: config.appInstructions }
     );
   }
 
@@ -90,6 +103,7 @@ export abstract class BaseReasoningService {
     modelId: string,
     agentName?: string | null,
     config?: ReasoningConfig,
-    onScriptHandled?: () => void
+    onScriptHandled?: () => void,
+    onCorrectedTerms?: (terms: string[], output: string) => void
   ): Promise<string>;
 }

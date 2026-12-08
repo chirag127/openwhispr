@@ -904,6 +904,28 @@ contextBridge.exposeInMainWorld("electronAPI", {
       ? ipcRenderer.invoke("capture-screen-context")
       : ipcRenderer.invoke("capture-screen-context", options),
   setScreenContextEnabled: (enabled) => ipcRenderer.invoke("screen-context-set-enabled", enabled),
+  // Fork-only: "Also enhance" context, the raw-vs-cleaned paste swap and GitHub data sync.
+  captureCleanupContext: (options) => ipcRenderer.invoke("capture-cleanup-context", options),
+  pasteSwapArm: (payload) => ipcRenderer.invoke("paste-swap-arm", payload),
+  pasteSwapExecute: () => ipcRenderer.invoke("paste-swap-execute"),
+  pasteSwapDisarm: () => ipcRenderer.send("paste-swap-disarm"),
+  onPasteSwapResult: registerListener(
+    "paste-swap-result",
+    (callback) => (_event, result) => callback(result)
+  ),
+  githubSyncConfigure: (config) => ipcRenderer.send("github-sync-configure", config),
+  githubSyncSettingsSnapshot: (snapshot) =>
+    ipcRenderer.send("github-sync-settings-snapshot", snapshot),
+  githubSyncNow: () => ipcRenderer.invoke("github-sync-now"),
+  githubSyncGetStatus: () => ipcRenderer.invoke("github-sync-get-status"),
+  onGithubSyncStatus: registerListener(
+    "github-sync-status",
+    (callback) => (_event, status) => callback(status)
+  ),
+  onGithubSyncApplySettings: registerListener(
+    "github-sync-apply-settings",
+    (callback) => (_event, settings) => callback(settings)
+  ),
   toggleMediaPlayback: () => ipcRenderer.invoke("toggle-media-playback"),
   pauseMediaPlayback: () => ipcRenderer.invoke("pause-media-playback"),
   resumeMediaPlayback: () => ipcRenderer.invoke("resume-media-playback"),

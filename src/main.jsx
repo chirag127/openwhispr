@@ -7,6 +7,8 @@ import ErrorBoundary from "./components/ErrorBoundary.tsx";
 import CleanupFailureToastListener from "./components/CleanupFailureToastListener.tsx";
 import RetiredModelSwitchToastListener from "./components/RetiredModelSwitchToastListener.tsx";
 import GpuPackMigrationToastListener from "./components/GpuPackMigrationToastListener.tsx";
+import PasteSwapToastListener from "./components/PasteSwapToastListener.tsx";
+import GitHubDataSyncBridge from "./services/githubDataSyncBridge.tsx";
 import { I18nDirectionProvider } from "./components/I18nDirectionProvider.tsx";
 import { ToastProvider } from "./components/ui/Toast.tsx";
 import { SettingsProvider } from "./hooks/useSettings";
@@ -35,6 +37,8 @@ root.render(
               <RetiredModelSwitchToastListener />
               <CleanupFailureToastListener />
               <GpuPackMigrationToastListener />
+              <PasteSwapToastListener />
+              <GitHubDataSyncBridge />
               <AppRouter />
             </ToastProvider>
           </SettingsProvider>

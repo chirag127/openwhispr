@@ -1437,6 +1437,136 @@ export interface ScreenContextImage {
   activeWindow?: ScreenContextActiveWindow;
 }
 
+// Fork-only: context the "Also enhance" cleanup gathers at hotkey press.
+export type CleanupContextSource =
+  | "screenshot"
+  | "cursorText"
+  | "appInfo"
+  | "recentDictations"
+  | "claudeSession"
+  | "terminal"
+  | "history"
+  | "git";
+
+export type CleanupContextLimit =
+  | "claudeMessages"
+  | "terminalLines"
+  | "historyCount"
+  | "recentCount"
+  | "recentMinutes"
+  | "surroundingChars"
+  | "gitCommits";
+
+export interface CleanupContextOptions {
+  sources: Partial<Record<CleanupContextSource, boolean>>;
+  limits: Partial<Record<CleanupContextLimit, number>>;
+}
+
+export interface CleanupContextSourceStatus {
+  ok: boolean;
+  ms?: number;
+  size?: number;
+  reason?: string;
+  timedOut?: boolean;
+}
+
+export interface CleanupContextBundle {
+  capturedAt: number;
+  app: {
+    exeName: string | null;
+    windowClass: string | null;
+    windowTitle: string | null;
+    isTerminal: boolean;
+  } | null;
+  /** False when the app info source is off: the identity is then for profile matching only. */
+  includeAppInfo: boolean;
+  screenshot: ScreenContextImage | null;
+  selectedText: string | null;
+  textBeforeCursor: string | null;
+  textAfterCursor: string | null;
+  terminalTail: string | null;
+  cwd: { path: string; source: string } | null;
+  git: {
+    root?: string;
+    branch?: string;
+    changedFiles?: Array<{ status?: string; path: string }>;
+    recentCommits?: string[];
+  } | null;
+  claudeSession: {
+    project?: string;
+    messages: Array<{ role: string; text: string }>;
+  } | null;
+  recentDictations: Array<{ text: string }>;
+  history: Array<{ raw: string; cleaned: string }>;
+  sourceStatus: Partial<Record<CleanupContextSource, CleanupContextSourceStatus>>;
+}
+
+export type PasteSwapRefusal =
+  | "multiline-terminal"
+  | "too-long"
+  | "no-target"
+  | "unsupported-platform"
+  | "stale"
+  | "focus-changed"
+  | "invalid";
+
+export interface PasteSwapArmPayload {
+  rawText: string;
+  ttlMs?: number;
+  /** An Electron accelerator registered only while the swap is armed; "" for click only. */
+  hotkey?: string;
+}
+
+export interface PasteSwapArmResult {
+  success: boolean;
+  hotkeyRegistered: boolean;
+  reason?: PasteSwapRefusal;
+}
+
+export interface PasteSwapExecuteResult {
+  success: boolean;
+  now: "raw" | "cleaned";
+  reason?: PasteSwapRefusal | "paste-failed" | "busy";
+}
+
+export type GitHubSyncErrorCode =
+  | "GIT_MISSING"
+  | "NOT_CONFIGURED"
+  | "INVALID_URL"
+  | "AUTH_FAILED"
+  | "NETWORK"
+  | "PUSH_REJECTED"
+  | "TIMEOUT"
+  | "IMPORT_FAILED"
+  | "GIT_FAILED"
+  | "LOCKED";
+
+export interface GitHubSyncConfig {
+  enabled: boolean;
+  repoUrl: string;
+  intervalMinutes: number;
+  includeNotes: boolean;
+}
+
+/** Non-secret localStorage settings, for export; main filters again before writing. */
+export type GitHubSyncSettingsSnapshot = Record<string, string>;
+
+/** Settings a pull brought in, applied through the store's setters. */
+export type GitHubSyncAppliedSettings = Record<string, string>;
+
+export interface GitHubSyncStatus {
+  running: boolean;
+  enabled?: boolean;
+  lastResult: {
+    ok: boolean;
+    code?: GitHubSyncErrorCode;
+    at: number;
+    imported?: number;
+    exported?: number;
+  } | null;
+  nextRunAt?: number | null;
+}
+
 export interface UpdateCheckResult {
   code?: string;
   updateAvailable: boolean;
@@ -3409,6 +3539,25 @@ declare global {
         preuploadCloud?: boolean;
       }) => Promise<ScreenContextImage | null>;
       setScreenContextEnabled?: (enabled: boolean) => Promise<{ success: boolean }>;
+      // Fork-only: "Also enhance" context, the paste swap and GitHub data sync.
+      // Optional: a renderer hot-reloaded into an older main process lacks them.
+      captureCleanupContext?: (
+        options: CleanupContextOptions
+      ) => Promise<CleanupContextBundle | null>;
+      pasteSwapArm?: (payload: PasteSwapArmPayload) => Promise<PasteSwapArmResult>;
+      pasteSwapExecute?: () => Promise<PasteSwapExecuteResult>;
+      pasteSwapDisarm?: () => void;
+      onPasteSwapResult?: (
+        callback: (result: PasteSwapExecuteResult & { source?: "hotkey" }) => void
+      ) => () => void;
+      githubSyncConfigure?: (config: GitHubSyncConfig) => void;
+      githubSyncSettingsSnapshot?: (snapshot: GitHubSyncSettingsSnapshot) => void;
+      githubSyncNow?: () => Promise<GitHubSyncStatus>;
+      githubSyncGetStatus?: () => Promise<GitHubSyncStatus>;
+      onGithubSyncStatus?: (callback: (status: GitHubSyncStatus) => void) => () => void;
+      onGithubSyncApplySettings?: (
+        callback: (settings: GitHubSyncAppliedSettings) => void
+      ) => () => void;
       toggleMediaPlayback?: () => Promise<boolean>;
       pauseMediaPlayback?: () => Promise<boolean>;
       resumeMediaPlayback?: () => Promise<boolean>;

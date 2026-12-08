@@ -92,6 +92,7 @@ import {
   isLlmSelectionAllowed,
   isLocalChoiceRefusal,
   isLocalModelAllowedByPolicy,
+  isScreenContextAllowed,
   isTranscriptionContextAllowed,
   isTranscriptionSelectionAllowed,
   localModelRefusal,
@@ -158,6 +159,8 @@ import {
   providerCleanupStandsIn,
   resolveDictationRouteKind,
   resolveAgentImageTarget,
+  resolveCleanupImageAllowed,
+  isImageRejectionError,
 } from "./dictationRouting";
 import {
   resolveDictationAgentInference,
@@ -167,6 +170,12 @@ import { providerSupportsImages } from "../services/ai/inferenceProviders";
 import { resolveDictationTranslationInference } from "./dictationTranslationInference";
 import { resolvePrompt, appendScreenContextSuffix } from "../config/prompts";
 import { resolveDictationToneStyle } from "../config/toneStyle";
+import {
+  buildCleanupEnhanceConfig,
+  cleanupContextCaptureOptions,
+  readCleanupEnhanceSettings,
+} from "../config/cleanupAppProfiles";
+import { filterLearnableTerms } from "../utils/correctedTermsTrailer";
 import { selectionEditToneSentence } from "../config/prompts/toneStyle";
 import { syncService } from "../services/SyncService.js";
 import { evaluateFinishedRecording, withSalvageWarning } from "./recordingValidation";
@@ -259,6 +268,17 @@ function throwIfRecordingCancelled(wasCancelled, transcript = "") {
     if (typeof transcript === "string" && transcript) error.transcript = transcript;
     throw error;
   }
+}
+
+// Fork "Also enhance": a timed-out enhanced cleanup already spent the user's
+// wait, so it is never retried, text-only or plain.
+const ENHANCE_TIMEOUT_CODES = new Set(["LLM_REQUEST_TIMEOUT", "PROVIDER_TIMEOUT"]);
+function isEnhanceTimeout(error) {
+  return (
+    ENHANCE_TIMEOUT_CODES.has(error?.code) ||
+    error?.name === "AbortError" ||
+    error?.name === "TimeoutError"
+  );
 }
 
 function createAssemblyAiAudioQueue(send) {
@@ -977,6 +997,10 @@ class AudioManager {
     this._processingCancellationGeneration = 0;
     this._activeProcessingPipeline = null;
     this.screenContextPromise = null;
+    this.enhanceContextPromise = null;
+    this.enhanceContextRequested = false;
+    this.pendingEnhanced = false;
+    this.pendingLearnedTerms = null;
     this.toneStylePromise = null;
     this.lastToneAppCategory = null;
     this.toneStyleStartDeadline = 0;
@@ -1268,6 +1292,10 @@ class AudioManager {
     // off). A live voice-agent start re-captures right after this call.
     this.screenContextPromise = null;
     this.toneStylePromise = null;
+    this.enhanceContextPromise = null;
+    this.enhanceContextRequested = false;
+    this.pendingEnhanced = false;
+    this.pendingLearnedTerms = null;
     // Same for a prefetched selection: bounded to one recording, so a read taken
     // in an earlier app can never be edited in place by this command.
     this.selectionCapturePromise = null;
@@ -1357,6 +1385,130 @@ class AudioManager {
     return toneStyle;
   }
 
+  // Fork "Also enhance": kicked off at dictation start (after
+  // setVoiceAgentRequested), so main reads the target app's context while the
+  // user speaks. Requested whenever some app could get enhance or its own
+  // instructions; a missing preload method (a hot-reloaded renderer on an
+  // older main) still lets the global switch enhance without context.
+  beginEnhanceContextCapture() {
+    this.enhanceContextPromise = null;
+    this.enhanceContextRequested = false;
+    const settings = getSettings();
+    if (!settings.useCleanupModel || isCloudCleanupMode()) return;
+    const options = cleanupContextCaptureOptions(readCleanupEnhanceSettings(settings), {
+      screenContextAllowed: isScreenContextAllowed(usePolicyStore.getState()),
+    });
+    if (!options) return;
+    this.enhanceContextRequested = true;
+    const capture = window.electronAPI?.captureCleanupContext;
+    if (!capture) {
+      logger.logReasoning("CLEANUP_CONTEXT_UNAVAILABLE", { reason: "preload" });
+      return;
+    }
+    this.enhanceContextPromise = Promise.resolve()
+      .then(() => capture(options))
+      .catch(() => null);
+  }
+
+  // Main's own deadline is 3.5 s; the race only guards the paste if the IPC hangs.
+  async consumeEnhanceContext(timeoutMs = 4000) {
+    const pending = this.enhanceContextPromise;
+    this.enhanceContextPromise = null;
+    this.enhanceContextRequested = false;
+    if (!pending) return null;
+    let timer;
+    try {
+      const bundle = await Promise.race([
+        pending,
+        new Promise((resolve) => {
+          timer = setTimeout(() => resolve(null), timeoutMs);
+        }),
+      ]);
+      return bundle && typeof bundle === "object" ? bundle : null;
+    } catch {
+      return null;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  // The fork fields of a cleanup request (see buildCleanupEnhanceConfig).
+  // Cloud cleanup and a dictation that captured nothing get none. Logs carry
+  // booleans and sizes only.
+  async _cleanupEnhanceConfig(
+    settings,
+    { isCloudCleanup = false, wasCancelled = neverCancelled } = {}
+  ) {
+    // A cancelled dictation that still resolves must not take the next one's capture.
+    if (!this.enhanceContextRequested || wasCancelled()) return {};
+    const bundle = await this.consumeEnhanceContext();
+    if (isCloudCleanup || wasCancelled()) {
+      logger.logReasoning("CLEANUP_ENHANCE", { discarded: true });
+      return {};
+    }
+    const enhanceSettings = readCleanupEnhanceSettings(settings);
+    const cleanup = selectResolvedLLMConfig(settings, "dictationCleanup");
+    const imageAllowed = resolveCleanupImageAllowed({
+      hasScreenshot: !!bundle?.screenshot?.data,
+      enhance: true,
+      screenshotSourceEnabled: enhanceSettings.sources.screenshot,
+      policyAllowed: isScreenContextAllowed(usePolicyStore.getState()),
+      isCloudCleanup,
+      mode: cleanup.mode,
+      provider: cleanup.provider,
+      providerImageWired: providerSupportsImages(cleanup.provider),
+      modelSupportsVision: !!getCloudModel(cleanup.model, cleanup.provider)?.supportsVision,
+    });
+    const config = buildCleanupEnhanceConfig({
+      enhanceSettings,
+      captured: true,
+      bundle,
+      imageAllowed,
+      // A local model's window is sized by its own settings.
+      applyMaxTokens: cleanup.mode === "providers" || cleanup.mode === "enterprise",
+    });
+    if (config.enhance) {
+      logger.logReasoning("CLEANUP_ENHANCE", {
+        enhance: true,
+        hasBundle: !!bundle,
+        hasContext: !!config.enhanceContext,
+        hasImage: !!config.screenContext,
+        imageBytes: config.screenContext?.data?.length ?? 0,
+        hasAppInstructions: !!config.appInstructions,
+      });
+    } else {
+      logger.logReasoning("CLEANUP_ENHANCE", {
+        discarded: true,
+        hasAppInstructions: !!config.appInstructions,
+      });
+    }
+    return config;
+  }
+
+  // Auto-learn: terms the enhancer corrected from context join the custom
+  // dictionary under the lists owner this cleanup started under. The notice
+  // rides with the result and is shown after the paste.
+  _createTermLearner(rawText) {
+    if (!readCleanupEnhanceSettings(getSettings()).autoLearnTerms) return undefined;
+    const listsOwner = settingsStoreModule.getListsOwnerRevision?.();
+    return (terms, output) => {
+      const store = settingsStoreModule.useSettingsStore?.getState?.();
+      if (!store?.updateCustomDictionary) return;
+      const learnable = filterLearnableTerms(terms, {
+        output,
+        rawText,
+        dictionary: store.customDictionary ?? [],
+      });
+      logger.logReasoning("ENHANCE_TERMS_LEARNED", {
+        proposed: terms.length,
+        learned: learnable.length,
+      });
+      if (learnable.length === 0) return;
+      store.updateCustomDictionary({ add: learnable }, listsOwner);
+      this.pendingLearnedTerms = learnable;
+    };
+  }
+
   // An agent-route failure pastes the spoken command verbatim into the focused
   // app — surface that. Cleanup failures stay quiet; raw text is a fine result.
   _notifyAgentReasoningFailed() {
@@ -1368,11 +1520,13 @@ class AudioManager {
   }
 
   // The command still ran, so this is a downgrade notice rather than a failure.
-  _notifyScreenContextSkipped() {
+  _notifyScreenContextSkipped(
+    messageKey = "hooks.audioRecording.errorDescriptions.screenContextSkipped"
+  ) {
     this.onError?.({
       code: "SCREEN_CONTEXT_SKIPPED",
       title: "Screen Context Skipped",
-      messageKey: "hooks.audioRecording.errorDescriptions.screenContextSkipped",
+      messageKey,
       variant: "default",
     });
   }
@@ -3353,6 +3507,7 @@ class AudioManager {
     });
 
     const startTime = Date.now();
+    const onCorrectedTerms = config?.enhance ? this._createTermLearner(text) : undefined;
 
     try {
       const result = await ReasoningService.processText(
@@ -3363,8 +3518,10 @@ class AudioManager {
           ...config,
           busyWaitMs: DICTATION_MODEL_BUSY_WAIT_MS,
         },
-        onScriptHandled
+        onScriptHandled,
+        onCorrectedTerms
       );
+      if (config?.enhance) this.pendingEnhanced = true;
 
       const processingTime = Date.now() - startTime;
 
@@ -3392,6 +3549,55 @@ class AudioManager {
       // would drop the selection-edit instructions and completion marker.
       // rawScreenContext/selectionEditReachable are routing-only keys (see
       // processAgentCommand) — keep the retry config clean of them too.
+      // Fork "Also enhance": a cleanup whose screenshot the model refused is
+      // retried text-only with the same cleanup prompt (no systemPrompt), and
+      // never takes the agent retry below. A timeout is never retried.
+      // Any other enhanced failure (an oversized context block on a local
+      // model, a context-length 400) falls back once to plain cleanup, so
+      // enhance never costs the user ordinary cleanup.
+      if (config?.enhance) {
+        if (isEnhanceTimeout(error)) throw error;
+        throwIfRecordingCancelled(wasCancelled);
+        if (config.screenContext && isImageRejectionError(error)) {
+          const { screenContext: _droppedImage, ...textOnlyConfig } = config;
+          try {
+            const result = await ReasoningService.processText(
+              text,
+              model,
+              agentName,
+              {
+                ...textOnlyConfig,
+                enhanceContext: { ...config.enhanceContext, screenshot: "dropped" },
+                busyWaitMs: DICTATION_MODEL_BUSY_WAIT_MS,
+              },
+              onScriptHandled,
+              onCorrectedTerms
+            );
+            this.pendingEnhanced = true;
+            this._notifyScreenContextSkipped("notices.cleanupContext.screenshotSkipped");
+            return result;
+          } catch (retryError) {
+            if (isEnhanceTimeout(retryError)) throw retryError;
+            throwIfRecordingCancelled(wasCancelled);
+          }
+        }
+        const {
+          enhance: _enhance,
+          enhanceContext: _enhanceContext,
+          screenContext: _screenContext,
+          requestTimeoutSeconds: _requestTimeoutSeconds,
+          maxTokens: _maxTokens,
+          ...plainConfig
+        } = config;
+        logger.logReasoning("CLEANUP_ENHANCE_PLAIN_RETRY", { code: error?.code ?? null });
+        return await ReasoningService.processText(
+          text,
+          model,
+          agentName,
+          { ...plainConfig, busyWaitMs: DICTATION_MODEL_BUSY_WAIT_MS },
+          onScriptHandled
+        );
+      }
       if (config?.screenContext) {
         throwIfRecordingCancelled(wasCancelled);
         const {
@@ -3440,10 +3646,14 @@ class AudioManager {
         : {}),
       ...(this.pendingSelectionEdit ? { selectionEdit: this.pendingSelectionEdit } : {}),
       ...(this.pendingCleanupFailure ? { cleanupFailure: this.pendingCleanupFailure } : {}),
+      ...(this.pendingEnhanced ? { enhanced: true } : {}),
+      ...(this.pendingLearnedTerms?.length ? { learnedTerms: this.pendingLearnedTerms } : {}),
     };
     this.pendingAssistantConversation = null;
     this.pendingSelectionEdit = null;
     this.pendingCleanupFailure = null;
+    this.pendingEnhanced = false;
+    this.pendingLearnedTerms = null;
     return extras;
   }
 
@@ -4018,7 +4228,14 @@ class AudioManager {
         const targetModel = route.kind === "agent" ? route.model : cleanupModel;
         const reasoningConfig =
           route.kind === "cleanup"
-            ? { ...route.config, toneStyle: await this.consumeToneStyle() }
+            ? {
+                ...route.config,
+                toneStyle: await this.consumeToneStyle(),
+                ...(await this._cleanupEnhanceConfig(settings, {
+                  isCloudCleanup: isCloud,
+                  wasCancelled,
+                })),
+              }
             : route.config;
 
         logger.logReasoning("SENDING_TO_REASONING", {
@@ -4396,7 +4613,11 @@ class AudioManager {
               processedText,
               effectiveModel,
               agentName,
-              { ...route.config, toneStyle },
+              {
+                ...route.config,
+                toneStyle,
+                ...(await this._cleanupEnhanceConfig(settings, { wasCancelled })),
+              },
               {
                 wasCancelled,
                 onScriptHandled: () => {
@@ -6703,6 +6924,10 @@ class AudioManager {
     this.screenContextPromise = null;
     this.toneStylePromise = null;
     this.selectionCapturePromise = null;
+    this.enhanceContextPromise = null;
+    this.enhanceContextRequested = false;
+    this.pendingEnhanced = false;
+    this.pendingLearnedTerms = null;
   }
 
   async cancelStreamingRecording() {
@@ -7313,7 +7538,11 @@ class AudioManager {
               finalText,
               effectiveModel,
               agentName,
-              { ...route.config, toneStyle },
+              {
+                ...route.config,
+                toneStyle,
+                ...(await this._cleanupEnhanceConfig(stSettings, { wasCancelled })),
+              },
               {
                 wasCancelled,
                 onScriptHandled: () => {

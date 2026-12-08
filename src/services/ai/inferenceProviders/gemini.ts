@@ -69,7 +69,7 @@ export const geminiProvider: InferenceProvider = {
     logger.logReasoning("GEMINI_API_KEY", { hasApiKey: !!apiKey, keyLength: apiKey?.length || 0 });
 
     const systemPrompt = config.systemPrompt || ctx.getSystemPrompt(agentName, config);
-    const userContent = config.systemPrompt ? text : wrapCleanupTranscript(text);
+    const userContent = config.systemPrompt ? text : wrapCleanupTranscript(text, config);
 
     const isGemini = model.startsWith("gemini-");
     const isGemini3 = model.startsWith("gemini-3-") || model.startsWith("gemini-3.");
@@ -125,7 +125,10 @@ export const geminiProvider: InferenceProvider = {
 
       const controller = new AbortController();
       const unlinkCancel = abortOnCancel(config.requestId, controller);
-      const timeoutSeconds = getLlmRequestTimeoutSeconds({ scope: config.inferenceScope });
+      const timeoutSeconds = getLlmRequestTimeoutSeconds({
+        scope: config.inferenceScope,
+        overrideSeconds: config.requestTimeoutSeconds,
+      });
       const timeoutId = setTimeout(() => controller.abort(), timeoutSeconds * 1000);
       try {
         const res = await fetch(`${API_ENDPOINTS.GEMINI}/models/${model}:generateContent`, {
