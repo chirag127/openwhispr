@@ -115,7 +115,10 @@ import CleanupContextSourcesSettings from "./settings/CleanupContextSourcesSetti
 import CleanupAppProfilesSettings from "./settings/CleanupAppProfilesSettings";
 import GitHubDataSyncSettings from "./settings/GitHubDataSyncSettings";
 import UnifiedDictationSettings from "./settings/UnifiedDictationSettings";
-import { UnifiedFallbackNotice } from "./settings/unifiedDictation/UnifiedFallbackDisclosure";
+import {
+  UnifiedFallbackNotice,
+  UnifiedFallbackTab,
+} from "./settings/unifiedDictation/UnifiedFallbackDisclosure";
 import InferenceConfigEditor from "./settings/InferenceConfigEditor";
 import { MeetingTranscriptionPanel } from "./settings/MeetingSettings";
 import { UploadTranscriptionPanel } from "./settings/UploadSettings";
@@ -1254,6 +1257,17 @@ export default function SettingsPage({
   const onePassDictation = useSettingsStore((s) => s.onePassDictation);
   const openDictationCleanup = useCallback(
     () => onNavigateToSection?.("llms", "dictationCleanup"),
+    [onNavigateToSection]
+  );
+  // The Unified page's Fix for a speech-to-text reason lands on the Dictation tab
+  // with its fallback fold open; both live in this component, so local state does.
+  const [sttFallbackOpen, setSttFallbackOpen] = useState(false);
+  const openSttFallback = useCallback(() => {
+    setSttFallbackOpen(true);
+    onNavigateToSection?.("speechToText", "dictation");
+  }, [onNavigateToSection]);
+  const openUnifiedDictation = useCallback(
+    () => onNavigateToSection?.("dictationModel"),
     [onNavigateToSection]
   );
 
@@ -3970,6 +3984,15 @@ EOF`,
       case "llms":
         return null;
 
+      // Fork-only: no download or IPC listeners, so no keep-alive flag.
+      case "dictationModel":
+        return (
+          <UnifiedDictationSettings
+            onOpenSpeechToText={openSttFallback}
+            onOpenCleanup={openDictationCleanup}
+          />
+        );
+
       case "privacyData":
         return (
           <div className="space-y-6">
@@ -4831,7 +4854,17 @@ EOF`,
             selectedTab={speechTab}
             onSelectTab={onSpeechTabChange}
             renderDictation={() => (
-              <UnifiedDictationSettings onOpenCleanup={openDictationCleanup}>
+              // Fork-only: one stable tree, so the subtree never remounts on toggle.
+              <UnifiedFallbackTab
+                active={onePassDictation}
+                noticeText={t("settingsPage.unifiedDictation.managedNotice.stt")}
+                openLabel={t("settingsPage.unifiedDictation.managedNotice.open")}
+                onOpenUnified={openUnifiedDictation}
+                title={t("settingsPage.unifiedDictation.fallback.title")}
+                summary={t("settingsPage.unifiedDictation.fallback.summary")}
+                open={sttFallbackOpen}
+                onOpenChange={setSttFallbackOpen}
+              >
                 <div className="space-y-6">
                   <TranscriptionSection
                     accountId={isSignedIn && !isOfflineAccount ? user?.id : undefined}
@@ -4869,7 +4902,7 @@ EOF`,
                     localTranscriptionProvider === "whisper" &&
                     renderWhisperVadSettings()}
                 </div>
-              </UnifiedDictationSettings>
+              </UnifiedFallbackTab>
             )}
             renderNoteRecording={() => (
               <div className="space-y-6">
@@ -4903,7 +4936,7 @@ EOF`,
                   <UnifiedFallbackNotice
                     text={t("settingsPage.unifiedDictation.managedNotice.cleanup")}
                     actionLabel={t("settingsPage.unifiedDictation.managedNotice.open")}
-                    onAction={() => onNavigateToSection?.("speechToText", "dictation")}
+                    onAction={openUnifiedDictation}
                   />
                 )}
                 <AiModelsSection

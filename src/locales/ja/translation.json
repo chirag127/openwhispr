@@ -788,7 +788,53 @@
         "recover": "復元",
         "recovered": "復元しました"
       },
-      "retryTranslationMode": "翻訳モード"
+      "retryTranslationMode": "翻訳モード",
+      "whatWasSent": {
+        "menu": "送信内容",
+        "title": "送信内容",
+        "localOnly": "このデバイスにのみ保存",
+        "loading": "読み込み中…",
+        "loadError": "この記録を読み込めませんでした。",
+        "empty": "このリクエストの記録は保存されていません。",
+        "model": "モデル",
+        "effort": "推論の深さ",
+        "effortNotSent": "{{effort}}（未送信）",
+        "effortSent": "{{effort}}（送信: {{sent}}）",
+        "outcome": "結果",
+        "outcomes": {
+          "ok": "送信して使用",
+          "failed": "失敗",
+          "fellBack": "音声認識にフォールバック",
+          "cancelled": "キャンセル",
+          "noSpeech": "音声なし"
+        },
+        "audio": "音声",
+        "audioNotKept": "録音は保存されていません(保存期間)",
+        "tokens": "トークン",
+        "tokensValue": "入力 {{prompt}}、出力 {{completion}}、合計 {{total}}",
+        "timings": "所要時間",
+        "timingsValue": "取得 {{capture}}、リクエスト {{request}}、合計 {{total}}",
+        "screenshot": "スクリーンショット",
+        "screenshotAlt": "この音声入力と一緒に送信したアクティブウィンドウのサムネイル",
+        "screenshotNotKept": "スクリーンショットは送信されましたが、サムネイルは保存できませんでした。",
+        "noScreenshot": "スクリーンショットは送信されていません。",
+        "systemPrompt": "システムプロンプト全文({{chars}} 文字)",
+        "messageText": "メッセージテキスト（{{chars}} 文字）",
+        "sectionsTitle": "セクション",
+        "sections": {
+          "cleanup": "クリーンアップのルール",
+          "enhance": "強化のルール",
+          "appInstructions": "アプリの指示",
+          "audio": "音声のルール",
+          "screenshot": "スクリーンショットのルール",
+          "output": "出力形式",
+          "context": "コンテキスト(メッセージ本文)"
+        },
+        "chars": "{{chars}} 文字",
+        "editPrompt": "プロンプトを編集",
+        "deleteRecord": "この記録を削除",
+        "deleteError": "この記録を削除できませんでした。"
+      }
     },
     "aiCta": {
       "title": "AI で文字起こしを向上させましょう",
@@ -1719,6 +1765,10 @@
       "llms": {
         "description": "クリーンアップ、ノートのフォーマット、チャット用のモデル",
         "label": "言語モデル"
+      },
+      "dictationModel": {
+        "label": "統合ディクテーション",
+        "description": "音声・スクリーンショット・プロンプトを1回のリクエストで"
       },
       "privacyData": {
         "description": "プライバシー、権限、分析",
@@ -3723,7 +3773,12 @@
         "endpointLabel": "エンドポイント",
         "endpoint": "クリーンアップと同じ: {{host}}",
         "noEndpoint": "クリーンアップにはまだカスタムのエンドポイントがありません。",
-        "editEndpoint": "言語モデルで編集"
+        "editEndpoint": "言語モデルで編集",
+        "testAudio": "音声でテスト",
+        "testAudioRunning": "テスト中…",
+        "testAudioOk": "音声を受け付けます",
+        "testAudioFailed": "テストに失敗しました: {{error}}",
+        "testAudioDescription": "1 秒間の無音をモデルに送り、音声を受け付けるか確認します。"
       },
       "inputs": {
         "title": "送信される内容",
@@ -3786,6 +3841,12 @@
         "locked": "ロック中: アプリはこの形式で返答を読み取ります。",
         "generated": "言語、辞書、トーンとスタイルは自動で追加されます。"
       },
+      "lastRequest": {
+        "title": "最後のリクエスト",
+        "empty": "1 回のリクエストはまだありません。",
+        "keepLocal": "送信内容のローカルコピーを保持",
+        "keepLocalDescription": "履歴の「送信内容」のために、プロンプト、コンテキストのテキスト、小さなスクリーンショットのサムネイルをこのデバイスに保存します。音声の保持期間に従います。"
+      },
       "fallback": {
         "title": "1 回のリクエストが失敗したときの代替",
         "summary": "音声認識とクリーンアップの設定です。音声アシスタントと翻訳のディクテーションでも使われます。",
@@ -3793,11 +3854,13 @@
         "autoDescription": "1 回のリクエストが失敗またはタイムアウトしたら、音声認識で文字起こしし、その後クリーンアップを実行します。",
         "cleanupNote": "代替経路では、音声認識の後にクリーンアップを実行します。",
         "editCleanup": "クリーンアップの設定を開く",
+        "editStt": "音声認識の設定を開く",
         "cleanupTitle": "クリーンアップのモデル",
         "cleanupDescription": "代替の文字起こしをクリーンアップするモデルです。"
       },
       "managedNotice": {
         "cleanup": "統合ディクテーションがオンのため、これらの設定はその代替です。音声アシスタントと翻訳のディクテーション、履歴の再試行では引き続き使われます。",
+        "stt": "統合ディクテーションがオンのため、これらの音声認識設定はその代替です。音声アシスタントと翻訳のディクテーション、履歴の再試行では引き続き使われます。",
         "open": "統合ディクテーションを開く"
       }
     }

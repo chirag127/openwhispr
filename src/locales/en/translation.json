@@ -788,7 +788,53 @@
         "recover": "Recover",
         "recovered": "Recovered"
       },
-      "retryTranslationMode": "Translation Mode"
+      "retryTranslationMode": "Translation Mode",
+      "whatWasSent": {
+        "menu": "What was sent",
+        "title": "What was sent",
+        "localOnly": "Stored only on this device",
+        "loading": "Loading…",
+        "loadError": "Could not load this record.",
+        "empty": "No record of this request is kept.",
+        "model": "Model",
+        "effort": "Effort",
+        "effortNotSent": "{{effort}} (not sent)",
+        "effortSent": "{{effort}} (sent: {{sent}})",
+        "outcome": "Result",
+        "outcomes": {
+          "ok": "Sent and used",
+          "failed": "Failed",
+          "fellBack": "Fell back to speech to text",
+          "cancelled": "Cancelled",
+          "noSpeech": "No speech"
+        },
+        "audio": "Audio",
+        "audioNotKept": "Recording not kept (retention)",
+        "tokens": "Tokens",
+        "tokensValue": "{{prompt}} in, {{completion}} out, {{total}} total",
+        "timings": "Timings",
+        "timingsValue": "Capture {{capture}}, request {{request}}, total {{total}}",
+        "screenshot": "Screenshot",
+        "screenshotAlt": "Thumbnail of the active window sent with this dictation",
+        "screenshotNotKept": "A screenshot was sent, but its thumbnail could not be kept.",
+        "noScreenshot": "No screenshot was sent.",
+        "systemPrompt": "Full system prompt ({{chars}} characters)",
+        "messageText": "Message text ({{chars}} characters)",
+        "sectionsTitle": "Sections",
+        "sections": {
+          "cleanup": "Clean up rules",
+          "enhance": "Enhance rules",
+          "appInstructions": "App instructions",
+          "audio": "Audio rules",
+          "screenshot": "Screenshot rule",
+          "output": "Output format",
+          "context": "Context (message text)"
+        },
+        "chars": "{{chars}} characters",
+        "editPrompt": "Edit prompt",
+        "deleteRecord": "Delete this record",
+        "deleteError": "Could not delete this record."
+      }
     },
     "aiCta": {
       "title": "Enhance your transcriptions with AI",
@@ -1813,6 +1859,10 @@
       "llms": {
         "description": "Models for chat, cleanup & summaries",
         "label": "Language Model"
+      },
+      "dictationModel": {
+        "label": "Unified dictation",
+        "description": "One request with audio, screenshot & prompts"
       },
       "privacyData": {
         "description": "Privacy, permissions & analytics",
@@ -3817,7 +3867,12 @@
         "endpointLabel": "Endpoint",
         "endpoint": "Same as Clean up: {{host}}",
         "noEndpoint": "Clean up has no Custom endpoint yet.",
-        "editEndpoint": "Edit in Language Model"
+        "editEndpoint": "Edit in Language Model",
+        "testAudio": "Test with audio",
+        "testAudioRunning": "Testing…",
+        "testAudioOk": "Accepts audio",
+        "testAudioFailed": "Test failed: {{error}}",
+        "testAudioDescription": "Sends one second of silence to the model to check that it accepts audio."
       },
       "inputs": {
         "title": "What it receives",
@@ -3880,6 +3935,12 @@
         "locked": "Locked: the app reads the reply in this format.",
         "generated": "Your language, custom dictionary and Tone & Style are added automatically."
       },
+      "lastRequest": {
+        "title": "Last request",
+        "empty": "No one-pass request yet.",
+        "keepLocal": "Keep a local copy of what was sent",
+        "keepLocalDescription": "Stores the prompt, the context text and a small screenshot thumbnail on this device for History's \"What was sent\". Follows audio retention."
+      },
       "fallback": {
         "title": "Fallback when the one-pass request fails",
         "summary": "Speech to Text and Clean up settings. Voice assistant and translation dictations also use them.",
@@ -3887,11 +3948,13 @@
         "autoDescription": "If the one-pass request fails or times out, transcribe with Speech to Text, then run Clean up.",
         "cleanupNote": "In the fallback, Clean up runs after Speech to Text.",
         "editCleanup": "Open Clean up settings",
+        "editStt": "Open Speech to Text settings",
         "cleanupTitle": "Clean up model",
         "cleanupDescription": "The model that cleans up the fallback transcript."
       },
       "managedNotice": {
         "cleanup": "Unified dictation is on, so these settings are its fallback. Voice assistant and translation dictations and History retry still use them.",
+        "stt": "Unified dictation is on, so these speech to text settings are its fallback. Voice assistant and translation dictations and History retry still use them.",
         "open": "Open Unified dictation"
       }
     }

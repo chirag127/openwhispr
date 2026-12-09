@@ -100,6 +100,16 @@ test("maxRetries 0 makes a single attempt on a 503", async (t) => {
   assert.equal(requests.length, 1);
 });
 
+test("audio goes to one endpoint only: a gateway path's 404 is not re-sent elsewhere", async (t) => {
+  const base = "https://audio-probe.example/gateway";
+  const requests = stubFetch(t, () => json({ error: { message: "not found" } }, 404));
+  await assert.rejects(callWithAudio(base, { maxRetries: 0 }));
+  assert.deepEqual(
+    requests.map((r) => `${r.method} ${r.url}`),
+    [`POST ${base}/v1/chat/completions`]
+  );
+});
+
 test("a length-capped audio reply throws when complete output is required", async (t) => {
   stubFetch(t, () =>
     json({ choices: [{ message: { content: '{"transcript":"a' }, finish_reason: "length" }] })

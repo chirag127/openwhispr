@@ -108,8 +108,34 @@ test("an eligible dictation makes one request and pastes the cleaned text", asyn
   assert.equal(records[0].audioBytes, 4000);
   assert.equal(records[0].model, "dictation");
   assert.equal(records[0].effort, "low");
+  assert.equal(records[0].effortSent, "low", "the proxy's generic list offers low");
   assert.ok(records[0].sections.some((s) => s.name === "output"));
   assert.deepEqual(Object.keys(records[0].timings).sort(), ["captureMs", "requestMs", "totalMs"]);
+});
+
+test("the record keeps the chosen effort and the effort actually sent", async (t) => {
+  // DeepSeek offers low and high only, so a chosen medium is not sent.
+  const { manager, setReply, records } = await load(t, {
+    cleanupCloudBaseUrl: "https://api.deepseek.com/v1",
+    onePassModel: "deepseek-chat",
+    onePassReasoningEffort: "medium",
+  });
+  setReply(() => json({ transcript: "x", cleaned: "X." }));
+  await run(manager);
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(records.length, 1);
+  assert.equal(records[0].effort, "medium");
+  assert.equal(records[0].effortSent, null);
+});
+
+test("Auto effort records no effort sent", async (t) => {
+  const { manager, calls, setReply, records } = await load(t, { onePassReasoningEffort: "" });
+  setReply(() => json({ transcript: "x", cleaned: "X." }));
+  await run(manager);
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(calls[0][3].reasoningEffort, undefined);
+  assert.equal(records[0].effort, "");
+  assert.equal(records[0].effortSent, null);
 });
 
 test("a failed request falls back with the Tone & Style capture restored", async (t) => {
@@ -197,6 +223,47 @@ test("voice assistant, translation and ineligible setups take the two-step path"
   assert.equal(fallbacks.length, 3);
 });
 
+test("streaming or managed speech to text never takes the one-pass request", async (t) => {
+  const { manager, calls, setReply, fallbacks, setSettings, vite } = await load(t);
+  setReply(() => json({ transcript: "x", cleaned: "X." }));
+  manager.shouldUseStreaming = () => true;
+  await run(manager);
+  assert.equal(calls.length, 0);
+  assert.equal(fallbacks.length, 1);
+  assert.equal(manager._onePassIneligibleReason(USER_SETTINGS, 1), "streamingStt");
+  delete manager.shouldUseStreaming;
+  assert.equal(manager._onePassIneligibleReason(USER_SETTINGS, 1), null);
+
+  const settings = {
+    ...USER_SETTINGS,
+    enterpriseSetupMode: "auto",
+    enterpriseTranscriptionSetupMode: "auto",
+  };
+  setSettings(settings);
+  const { useEnterpriseIdentityStore } = await vite.ssrLoadModule(
+    "/stores/enterpriseIdentityStore.ts"
+  );
+  useEnterpriseIdentityStore.setState({
+    status: "ready",
+    accountId: "account-a",
+    workspaceId: "workspace-a",
+    authGeneration: 1,
+    config: {
+      generation: 1,
+      providers: [
+        {
+          provider: "openai-compatible",
+          mode: "managed_required",
+          allowManualSetup: false,
+          version: 1,
+          config: { batch: { defaultDeployment: "company-batch" } },
+        },
+      ],
+    },
+  });
+  assert.equal(manager._onePassIneligibleReason(settings, 1), "managedTranscription");
+});
+
 test("prompt section edits reach the request; the dictionary is still added", async (t) => {
   const { manager, calls, setReply } = await load(t, {
     onePassPromptSections: { rules: "MY RULES {{agentName}}", audio: "MY AUDIO" },
@@ -227,4 +294,125 @@ test("the capture follows the one-pass app info and recent dictations keys", asy
   assert.equal(asked[0].sources.appInfo, false);
   assert.equal(asked[0].sources.recentDictations, true);
   assert.equal(asked[0].limits.recentCount, 4);
+});
+
+test("a fell-back dictation keeps the one-pass id, so its send record links to the row", async (t) => {
+  const { manager, setReply, records } = await load(t);
+  manager.processWithOpenAIAPI = async () => ({
+    success: true,
+    text: "Fallback text.",
+    rawText: "fallback text",
+    source: "openai",
+    clientTranscriptionId: "stt-lane-id",
+  });
+  setReply(() => {
+    throw Object.assign(new Error("boom"), { status: 500 });
+  });
+  const { result } = await run(manager);
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(records.length, 1);
+  // Intended fork correction: the row's text came from the fallback.
+  assert.equal(records[0].outcome, "fellBack");
+  assert.ok(records[0].clientTranscriptionId);
+  assert.equal(result.clientTranscriptionId, records[0].clientTranscriptionId);
+});
+
+const tick = () => new Promise((resolve) => setImmediate(resolve));
+
+test("effortSent follows the chat body: a family's cleanup effort for Auto", async (t) => {
+  const { manager, setReply, records } = await load(t, {
+    onePassModel: "gpt-oss-120b",
+    onePassReasoningEffort: "",
+  });
+  setReply(() => json({ transcript: "x", cleaned: "X." }));
+  await run(manager);
+  await tick();
+  assert.equal(records[0].effort, "");
+  assert.equal(records[0].effortSent, "low");
+});
+
+test("effortSent follows the chat body: a level the family lacks sends its default", async (t) => {
+  const { manager, setReply, records } = await load(t, {
+    onePassModel: "glm-5.3",
+    onePassReasoningEffort: "medium",
+  });
+  setReply(() => json({ transcript: "x", cleaned: "X." }));
+  await run(manager);
+  await tick();
+  assert.equal(records[0].effort, "medium");
+  assert.equal(records[0].effortSent, "high");
+});
+
+test("a cancelled dictation keeps no send record", async (t) => {
+  const { manager, setReply, records } = await load(t);
+  let cancelled = false;
+  setReply(() => {
+    cancelled = true;
+    throw Object.assign(new Error("Request cancelled"), { status: 499 });
+  });
+  await assert.rejects(run(manager, () => cancelled));
+  await tick();
+  assert.equal(records.length, 0);
+});
+
+test("silence and a fallback-off failure name the one-pass row, so its record links", async (t) => {
+  const { manager, setReply, records, setSettings } = await load(t);
+  setReply(() => json({ transcript: "", cleaned: "" }));
+  const silence = await run(manager).then(
+    () => null,
+    (error) => error
+  );
+  await tick();
+  assert.equal(silence.code, "NO_SPEECH_DETECTED");
+  assert.equal(records.length, 1);
+  assert.equal(silence.transcriptClientId, records[0].clientTranscriptionId);
+  assert.ok(!Object.keys(silence).includes("transcriptClientId"), "not enumerable");
+
+  setSettings({ ...USER_SETTINGS, onePassFallbackToStt: false });
+  setReply(() => {
+    throw Object.assign(new Error("boom"), { status: 503 });
+  });
+  const failed = await run(manager).then(
+    () => null,
+    (error) => error
+  );
+  await tick();
+  assert.equal(records.length, 2);
+  assert.equal(records[1].outcome, "failed");
+  assert.equal(failed.transcriptClientId, records[1].clientTranscriptionId);
+});
+
+test("a fallback that fails too names the one-pass row", async (t) => {
+  const { manager, setReply, records } = await load(t);
+  manager.processWithOpenAIAPI = async () => {
+    throw Object.assign(new Error("stt down"), { status: 502 });
+  };
+  setReply(() => {
+    throw Object.assign(new Error("boom"), { status: 500 });
+  });
+  const error = await run(manager).then(
+    () => null,
+    (e) => e
+  );
+  await tick();
+  assert.equal(error.status, 502);
+  assert.equal(records.length, 1);
+  assert.equal(records[0].outcome, "fellBack");
+  assert.equal(error.transcriptClientId, records[0].clientTranscriptionId);
+});
+
+test("with Keep a local copy off no send record is saved", async (t) => {
+  const { manager, setReply, records } = await load(t, { onePassKeepSendRecords: false });
+  setReply(() => json({ transcript: "x", cleaned: "X." }));
+  await run(manager);
+  await tick();
+  assert.equal(records.length, 0);
+});
+
+test("a blank model takes the two-step path", async (t) => {
+  const { manager, calls, setReply, fallbacks } = await load(t, { onePassModel: "  " });
+  setReply(() => json({ transcript: "x", cleaned: "X." }));
+  await run(manager);
+  assert.equal(calls.length, 0);
+  assert.equal(fallbacks.length, 1);
 });

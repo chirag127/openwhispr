@@ -750,6 +750,7 @@ const BOOLEAN_SETTINGS = new Set([
   "onePassScreenContext",
   "onePassInputAppInfo",
   "onePassFallbackToStt",
+  "onePassKeepSendRecords",
 ]);
 
 const ARRAY_SETTINGS = new Set([
@@ -1502,6 +1503,7 @@ export interface SettingsState
   onePassInputAppInfo: boolean;
   onePassRecentDictations: number;
   onePassFallbackToStt: boolean;
+  onePassKeepSendRecords: boolean;
   onePassPromptSections: OnePassPromptSections;
   onePassLastResult: OnePassLastResult | null;
   setOnePassDictation: (value: boolean) => void;
@@ -1512,6 +1514,7 @@ export interface SettingsState
   setOnePassInputAppInfo: (value: boolean) => void;
   setOnePassRecentDictations: (value: number) => void;
   setOnePassFallbackToStt: (value: boolean) => void;
+  setOnePassKeepSendRecords: (value: boolean) => void;
   setOnePassPromptSection: (id: OnePassPromptSectionId, text: string) => void;
   resetOnePassPromptSection: (id: OnePassPromptSectionId) => void;
   setOnePassLastResult: (value: unknown) => void;
@@ -2592,6 +2595,7 @@ export const useSettingsStore = create<SettingsState>()((set, get) => ({
   onePassInputAppInfo: readBoolean("onePassInputAppInfo", true),
   onePassRecentDictations: readForkNumber("onePassRecentDictations"),
   onePassFallbackToStt: readBoolean("onePassFallbackToStt", true),
+  onePassKeepSendRecords: readBoolean("onePassKeepSendRecords", true),
   onePassPromptSections: normalizeOnePassPromptSections(readString("onePassPromptSections", "{}")),
   onePassLastResult: normalizeOnePassLastResult(readString("onePassLastResult", "")),
   useDictationAgentVisionModel: readBoolean("useDictationAgentVisionModel", false),
@@ -2688,6 +2692,7 @@ export const useSettingsStore = create<SettingsState>()((set, get) => ({
   setOnePassInputAppInfo: createBooleanSetter("onePassInputAppInfo"),
   setOnePassRecentDictations: createForkNumberSetter("onePassRecentDictations"),
   setOnePassFallbackToStt: createBooleanSetter("onePassFallbackToStt"),
+  setOnePassKeepSendRecords: createBooleanSetter("onePassKeepSendRecords"),
   setOnePassPromptSection: (id, text) => {
     if (!ONE_PASS_EDITABLE_SECTIONS.includes(id)) return;
     const next = { ...useSettingsStore.getState().onePassPromptSections, [id]: text };

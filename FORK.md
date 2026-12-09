@@ -84,6 +84,33 @@ How it works:
 
 Settings: `githubSyncEnabled` (default on), `githubSyncRepoUrl` (default `https://github.com/chirag127/openwhispr-data.git`), `githubSyncIntervalMinutes` (5–1440), `githubSyncIncludeNotes`. These stay on the device and are not synced.
 
+## Unified dictation
+
+A page in Settings, under AI Models > Unified dictation (`dictationModel`, alias `unifiedDictation`). It is on by default in this fork. When it is on, each dictation sends one request to your Clean up endpoint. The request carries:
+
+- the recording;
+- a screenshot of the active window, taken when you press the hotkey;
+- the cleanup prompt with your full custom dictionary;
+- the enhance rules, when Also enhance is on.
+
+The model returns the finished text, and it is pasted. There is no separate speech-to-text call. The default model is `dictation` at low effort. "Test with audio" sends one second of silence to verify that the endpoint accepts audio input.
+
+If the request fails or times out, Speech to Text and Clean up run as before. Voice assistant, translation, meetings and upload are unchanged. When the switch is off, the Unified dictation page shows only its switch row, and the Speech to Text and Clean up tabs stay upstream's.
+
+## What was sent
+
+Each History row from a one-pass dictation has a "What was sent" menu item. It shows the model, the chosen effort (and the effort the request body actually carried, when that differs), the result (sent and used, fell back, failed or no speech), the full system prompt, the full message text, each prompt section, the audio (with a player while History keeps the recording), tokens, timings and a small screenshot thumbnail. The Unified dictation page has a "Last request" group with the same inspector for the newest record, plus a "Keep a local copy of what was sent" switch (on by default).
+
+Privacy:
+
+- Records stay on this device, in `userData/send-records`. They are never synced.
+- They keep the prompt, the context text and a 320 px thumbnail. The full screenshot and API keys are never stored.
+- They follow audio retention. They are deleted with their History row, with that row's recording, with "Delete all audio", with account data deletion and with Reset app. Clear history also removes records no row ever claimed.
+- A cancelled dictation keeps no record.
+- Nothing is stored while "Keep a local copy" is off, or while local history or audio retention is off.
+
+The one-pass request and "Test with audio" go to one endpoint, once: a gateway path's 404 is not re-sent to another base.
+
 ## Voice Assistant "Transcription failed" (#3369)
 
 The cause was on every platform, not only Windows: the streaming-only Gemini 3.5 Transcribe Live model was sent to Gemini's batch API.

@@ -17,6 +17,7 @@ export type SettingsSectionType =
   | "workspaceDeveloper"
   | "speechToText"
   | "llms"
+  | "dictationModel"
   | "privacyData"
   | "system"
   | "help";
@@ -59,6 +60,8 @@ export const SECTION_ALIASES: Record<string, SettingsSectionType> = {
   workspace: "workspaceGeneral",
   support: "help",
   feedback: "help",
+  // Fork-only: Unified dictation's own page.
+  unifiedDictation: "dictationModel",
 };
 
 export const LEGACY_SUB_TAB: Record<string, string> = {
@@ -114,6 +117,8 @@ export function buildSettingsNav({
     ...workspace,
     { id: "speechToText", group: "aiModels" },
     { id: "llms", group: "aiModels" },
+    // Fork-only: Unified dictation, always visible.
+    { id: "dictationModel", group: "aiModels" },
     { id: "privacyData", group: "system" },
     { id: "system", group: "system" },
     { id: "help", group: "system" },

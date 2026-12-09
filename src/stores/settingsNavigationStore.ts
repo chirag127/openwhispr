@@ -33,6 +33,7 @@ const SECTION_SET: Record<SettingsSectionType, true> = {
   workspaceDeveloper: true,
   speechToText: true,
   llms: true,
+  dictationModel: true,
   privacyData: true,
   system: true,
   help: true,

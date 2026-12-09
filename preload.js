@@ -208,6 +208,11 @@ contextBridge.exposeInMainWorld("electronAPI", {
   deleteTranscriptionAudio: (id) => ipcRenderer.invoke("delete-transcription-audio", id),
   getAudioStorageUsage: () => ipcRenderer.invoke("get-audio-storage-usage"),
   deleteAllAudio: () => ipcRenderer.invoke("delete-all-audio"),
+  // Fork-only "What was sent" records of one-pass dictations (local only).
+  saveSendRecord: (record) => ipcRenderer.invoke("send-record-save", record),
+  getSendRecord: (id, options) => ipcRenderer.invoke("send-record-get", id, options),
+  deleteSendRecord: (id) => ipcRenderer.invoke("send-record-delete", id),
+  getLatestSendRecordId: () => ipcRenderer.invoke("send-record-latest"),
   syncRetentionSettings: (settings) => ipcRenderer.send("retention-settings-changed", settings),
   retryTranscription: (id, settings) => ipcRenderer.invoke("retry-transcription", id, settings),
   updateTranscriptionText: (id, text, rawText) =>

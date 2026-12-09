@@ -788,7 +788,53 @@
         "recover": "恢复",
         "recovered": "已恢复"
       },
-      "retryTranslationMode": "翻译模式"
+      "retryTranslationMode": "翻译模式",
+      "whatWasSent": {
+        "menu": "发送了什么",
+        "title": "发送了什么",
+        "localOnly": "仅保存在此设备上",
+        "loading": "正在加载…",
+        "loadError": "无法加载此记录。",
+        "empty": "未保存此请求的记录。",
+        "model": "模型",
+        "effort": "推理强度",
+        "effortNotSent": "{{effort}}（未发送）",
+        "effortSent": "{{effort}}（已发送：{{sent}}）",
+        "outcome": "结果",
+        "outcomes": {
+          "ok": "已发送并使用",
+          "failed": "失败",
+          "fellBack": "已回退到语音转文字",
+          "cancelled": "已取消",
+          "noSpeech": "无语音"
+        },
+        "audio": "音频",
+        "audioNotKept": "录音未保留(保留期限)",
+        "tokens": "令牌",
+        "tokensValue": "输入 {{prompt}},输出 {{completion}},共 {{total}}",
+        "timings": "耗时",
+        "timingsValue": "采集 {{capture}},请求 {{request}},共 {{total}}",
+        "screenshot": "截图",
+        "screenshotAlt": "随此次听写发送的活动窗口缩略图",
+        "screenshotNotKept": "已发送截图,但无法保留其缩略图。",
+        "noScreenshot": "未发送截图。",
+        "systemPrompt": "完整系统提示词({{chars}} 个字符)",
+        "messageText": "消息文本（{{chars}} 个字符）",
+        "sectionsTitle": "部分",
+        "sections": {
+          "cleanup": "清理规则",
+          "enhance": "增强规则",
+          "appInstructions": "应用说明",
+          "audio": "音频规则",
+          "screenshot": "截图规则",
+          "output": "输出格式",
+          "context": "上下文(消息文本)"
+        },
+        "chars": "{{chars}} 个字符",
+        "editPrompt": "编辑提示词",
+        "deleteRecord": "删除此记录",
+        "deleteError": "无法删除此记录。"
+      }
     },
     "aiCta": {
       "title": "用 AI 提升你的转录质量",
@@ -1719,6 +1765,10 @@
       "llms": {
         "description": "用于清理、笔记格式化和聊天的模型",
         "label": "语言模型"
+      },
+      "dictationModel": {
+        "label": "统一听写",
+        "description": "一次请求发送音频、截图和提示词"
       },
       "privacyData": {
         "description": "隐私、权限与数据分析",
@@ -3723,7 +3773,12 @@
         "endpointLabel": "端点",
         "endpoint": "与清理相同：{{host}}",
         "noEndpoint": "清理还没有自定义端点。",
-        "editEndpoint": "在语言模型中编辑"
+        "editEndpoint": "在语言模型中编辑",
+        "testAudio": "用音频测试",
+        "testAudioRunning": "正在测试…",
+        "testAudioOk": "支持音频",
+        "testAudioFailed": "测试失败：{{error}}",
+        "testAudioDescription": "向模型发送一秒静音，检查它是否接受音频。"
       },
       "inputs": {
         "title": "发送的内容",
@@ -3786,6 +3841,12 @@
         "locked": "已锁定：应用按此格式读取回复。",
         "generated": "你的语言、词典和语气与风格会自动加入。"
       },
+      "lastRequest": {
+        "title": "最近一次请求",
+        "empty": "还没有一次性请求。",
+        "keepLocal": "在本地保留发送内容的副本",
+        "keepLocalDescription": "在此设备上保存提示词、上下文文本和一张小屏幕缩略图，供历史记录中的“发送了什么”使用。遵循音频保留设置。"
+      },
       "fallback": {
         "title": "单次请求失败时的备用方案",
         "summary": "语音转文字和清理设置。语音助手和翻译听写也会使用它们。",
@@ -3793,11 +3854,13 @@
         "autoDescription": "单次请求失败或超时时，先用语音转文字转写，再运行清理。",
         "cleanupNote": "在备用流程中，清理在语音转文字之后运行。",
         "editCleanup": "打开清理设置",
+        "editStt": "打开语音转文字设置",
         "cleanupTitle": "清理模型",
         "cleanupDescription": "清理备用转写文字的模型。"
       },
       "managedNotice": {
         "cleanup": "统一听写已开启，因此这些设置是它的备用方案。语音助手和翻译听写以及历史记录中的重试仍会使用它们。",
+        "stt": "统一听写已开启，因此这些语音转文字设置是它的备用方案。语音助手和翻译听写以及历史记录中的重试仍会使用它们。",
         "open": "打开统一听写"
       }
     }

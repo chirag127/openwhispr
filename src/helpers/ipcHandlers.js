@@ -335,6 +335,7 @@ const { transcribeAssemblyAiRecording } = require("./assemblyAiDictation");
 const { transcribeWithElevenLabs } = require("./elevenLabsTranscription");
 const { transcribeWithCohere } = require("./cohereTranscription");
 const AudioStorageManager = require("./audioStorage");
+const { SendRecordStore, createThumbnailMaker } = require("./sendRecords");
 const { SkillLibrary } = require("./skills/skillLibrary");
 const { registerSkillsIpc } = require("./skills/skillsIpc");
 const LocalModelDownloadStatus = require("./localModelDownloadStatus");
@@ -2054,10 +2055,19 @@ class IPCHandlers {
           this.audioStorageManager.deleteAudio(id);
           broadcastToWindows("transcription-deleted", { id });
         }
+        if (ids.length > 0) this._deleteSendRecordsFor(ids);
         if (analyticsPurged > 0) broadcastToWindows("analytics-changed");
       }
       if (audioRetentionDays > 0) {
         this.audioStorageManager.cleanupExpiredAudio(audioRetentionDays, this.databaseManager);
+      }
+      // Send records follow the recordings: kept as long as audio is, and not
+      // at all while history or audio retention is off.
+      const { dataRetentionEnabled } = this._retentionSettings;
+      if (dataRetentionEnabled === false || !(audioRetentionDays > 0)) {
+        this._sendRecords().clear();
+      } else {
+        this._sendRecords().purgeOlderThan(audioRetentionDays);
       }
     } catch (error) {
       debugLogger.error("Retention cleanup failed", { error: error.message }, "audio-storage");
@@ -3149,6 +3159,13 @@ class IPCHandlers {
     ipcMain.handle("db-save-transcription", async (event, text, rawText, options) => {
       const result = this.databaseManager.saveTranscription(text, rawText, options);
       if (result?.success && result?.transcription) {
+        // Fork: a one-pass dictation's send record goes with its history row.
+        const clientId = options?.clientTranscriptionId;
+        if (typeof clientId === "string") {
+          try {
+            this._sendRecords().linkTranscription(clientId, result.transcription.id);
+          } catch {}
+        }
         setImmediate(() => {
           const transcription = this.databaseManager.getTranscriptionById(result.transcription.id);
           if (transcription) broadcastToWindows("transcription-added", transcription);
@@ -3252,6 +3269,11 @@ class IPCHandlers {
       if (result?.success) {
         // Only the cleared history's recordings: another account's stay.
         this.audioStorageManager.deleteAudioForTranscriptions(result.ids);
+        this._deleteSendRecordsFor(result.ids ?? []);
+        // Fork: records no row ever claimed have no row to go with.
+        try {
+          this._sendRecords().deleteUnlinked();
+        } catch {}
         setImmediate(() => {
           broadcastToWindows("transcriptions-cleared", {
             cleared: result.cleared,
@@ -3323,6 +3345,55 @@ class IPCHandlers {
       return { success: true };
     });
 
+    // Fork-only "What was sent": the dictation window saves, the control panel
+    // reads and deletes. Records are local; nothing here logs their content.
+    ipcMain.handle("send-record-save", async (event, record) => {
+      if (event.sender !== this.windowManager.mainWindow?.webContents) return { success: false };
+      const { dataRetentionEnabled, audioRetentionDays } = this._retentionSettings;
+      // Until the renderer syncs, the retention values are only defaults.
+      if (this._retentionSettingsSynced !== true) return { success: false };
+      if (dataRetentionEnabled === false || !(audioRetentionDays > 0)) return { success: false };
+      const store = this._sendRecords();
+      const result = store.save(record);
+      if (result.success) {
+        // A history row saved first links now; otherwise db-save-transcription links it.
+        const row = this.databaseManager.getTranscriptionByClientId?.(record.clientTranscriptionId);
+        if (row?.id) store.linkTranscription(record.clientTranscriptionId, row.id);
+      }
+      return result;
+    });
+
+    const sendRecordClientId = (event, id) => {
+      if (event.sender !== this.windowManager.controlPanelWindow?.webContents) return null;
+      if (!Number.isInteger(id)) return null;
+      const row = this.databaseManager.getTranscriptionById(id);
+      const clientId = row?.client_transcription_id;
+      return typeof clientId === "string" ? { row, clientId } : null;
+    };
+
+    ipcMain.handle("send-record-get", async (event, id, options) => {
+      const found = sendRecordClientId(event, id);
+      if (options?.exists === true) return !!found && this._sendRecords().has(found.clientId);
+      if (!found) return null;
+      const record = this._sendRecords().get(found.clientId);
+      return record ? { ...record, hasStoredAudio: found.row.has_audio === 1 } : null;
+    });
+
+    ipcMain.handle("send-record-delete", async (event, id) => {
+      const found = sendRecordClientId(event, id);
+      if (!found) return { success: false };
+      return this._sendRecords().delete(found.clientId);
+    });
+
+    // The history row id of the newest record the active account can see, or null.
+    ipcMain.handle("send-record-latest", async (event) => {
+      if (event.sender !== this.windowManager.controlPanelWindow?.webContents) return null;
+      for (const id of this._sendRecords().linkedNewestFirst()) {
+        if (this.databaseManager.getTranscriptionById(id)) return id;
+      }
+      return null;
+    });
+
     ipcMain.handle("get-audio-buffer", async (event, id) => {
       if (!this.databaseManager.getTranscriptionById(id)) return null;
       const buffer = this.audioStorageManager.getAudioBuffer(id);
@@ -3344,6 +3415,8 @@ class IPCHandlers {
           provider: null,
           model: null,
         });
+        // Fork: the record holds that dictation's screenshot thumbnail and context.
+        this._deleteSendRecordsFor([id]);
       }
       return result;
     });
@@ -3374,9 +3447,14 @@ class IPCHandlers {
 
     ipcMain.handle("delete-all-audio", async () => {
       // Another account's recordings stay, as with Clear history.
+      const otherAccountIds = this.databaseManager.getOtherAccountTranscriptionIds();
       const result = this.audioStorageManager.deleteAllAudio({
-        exceptTranscriptionIds: this.databaseManager.getOtherAccountTranscriptionIds(),
+        exceptTranscriptionIds: otherAccountIds,
       });
+      // Fork: the send records hold the screenshot thumbnail, so they go too.
+      try {
+        this._sendRecords().clear({ exceptTranscriptionIds: otherAccountIds });
+      } catch {}
       // Only a failed directory listing fails without an ID, and it deleted nothing.
       if (result.failed && result.failedIds.length === 0) {
         return { deleted: result.deleted, failed: true };
@@ -4535,6 +4613,7 @@ class IPCHandlers {
           }
           this._calendarAccountsChanged();
           this.audioStorageManager.deleteAudioForTranscriptions(result.deletedTranscriptionIds);
+          this._deleteSendRecordsFor(result.deletedTranscriptionIds ?? []);
           this.metaActivation?.purge(accountId);
           this.notifyVectorChanges();
           for (const noteId of result.deletedNoteIds) {
@@ -5371,6 +5450,7 @@ class IPCHandlers {
       const result = this.databaseManager.hardDeleteTranscription(id);
       if (result?.success) {
         this.audioStorageManager.deleteAudio(id);
+        this._deleteSendRecordsFor([id]);
         setImmediate(() => broadcastToWindows("transcription-deleted", { id }));
       }
       return result;
@@ -6854,6 +6934,16 @@ class IPCHandlers {
         }
       } catch (e) {
         errors.push(`Audio delete: ${e.message}`);
+      }
+
+      // Fork: delete local one-pass send records
+      try {
+        fs.rmSync(path.join(app.getPath("userData"), "send-records"), {
+          recursive: true,
+          force: true,
+        });
+      } catch (e) {
+        errors.push(`Send records delete: ${e.message}`);
       }
 
       // Delete downloaded models
@@ -19627,11 +19717,32 @@ class IPCHandlers {
     })();
   }
 
+  // Fork-only: the local "What was sent" records of one-pass dictations.
+  _sendRecords() {
+    if (!this._sendRecordStore) {
+      const { nativeImage } = require("electron");
+      this._sendRecordStore = new SendRecordStore({
+        dir: path.join(app.getPath("userData"), "send-records"),
+        makeThumbnail: createThumbnailMaker(nativeImage),
+      });
+    }
+    return this._sendRecordStore;
+  }
+
+  _deleteSendRecordsFor(ids) {
+    try {
+      this._sendRecords().deleteForTranscriptionIds(ids);
+    } catch {
+      debugLogger.debug("Send record delete failed", {}, "send-records");
+    }
+  }
+
   deleteTranscriptionInternal(id) {
     const result = this.databaseManager.deleteTranscription(id);
     if (result?.success) {
       // After the scoped delete, so another account's recording is never touched.
       this.audioStorageManager.deleteAudio(id);
+      this._deleteSendRecordsFor([id]);
       setImmediate(() => {
         broadcastToWindows("transcription-deleted", { id });
       });

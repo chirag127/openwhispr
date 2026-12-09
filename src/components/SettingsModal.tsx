@@ -21,6 +21,7 @@ import {
   Key,
   Office,
   HelpCircle,
+  AudioLines,
 } from "./icons";
 import SidebarModal, { type SidebarItem } from "./ui/SidebarModal";
 import SettingsPage from "./SettingsPage";
@@ -49,6 +50,7 @@ const SECTION_ICONS: Record<SettingsSectionType, React.ComponentType<{ className
   workspaceDeveloper: Key,
   speechToText: Mic,
   llms: Brain,
+  dictationModel: AudioLines,
   privacyData: Shield,
   system: Wrench,
   help: HelpCircle,

@@ -26,6 +26,8 @@ test("signed out shows no workspace group", async () => {
     "plansBilling",
     "speechToText",
     "llms",
+    // Fork-only: Unified dictation sits right after Language Model.
+    "dictationModel",
     "privacyData",
     "system",
     "help",
@@ -91,6 +93,7 @@ test("admin sees Developer last in the workspace group", async () => {
       "workspace",
       "workspace",
       "workspace",
+      "aiModels",
       "aiModels",
       "aiModels",
       "system",
@@ -202,6 +205,21 @@ test("legacy AI aliases still resolve", async () => {
   assert.equal(resolveSettingsSection(undefined, nav), "account");
   assert.equal(resolveSettingsSection("noSuchSection", nav), "account");
   assert.equal(LEGACY_SUB_TAB.agentMode, "chatIntelligence");
+});
+
+test("fork: Unified dictation is always in AI Models after llms, and its alias resolves", async () => {
+  const { buildSettingsNav, resolveSettingsSection } = await load();
+
+  for (const input of [
+    { isSignedIn: false, hasWorkspace: false, canManageSettings: false },
+    SIGNED_IN_MEMBER,
+    SIGNED_IN_ADMIN,
+  ]) {
+    const nav = buildSettingsNav(input);
+    assert.deepEqual(ids(nav, "aiModels"), ["speechToText", "llms", "dictationModel"]);
+    assert.equal(resolveSettingsSection("dictationModel", nav), "dictationModel");
+    assert.equal(resolveSettingsSection("unifiedDictation", nav), "dictationModel");
+  }
 });
 
 test("a meeting's refusal opens Speech-to-Text on its Note Recording tab", async () => {

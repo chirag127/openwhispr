@@ -185,5 +185,163 @@ test("OnePassStatus renders active, fellBack, failed and inactive reasons with F
   assert.ok(textOf().includes(`${copy}.status.inactive.openwhisprStt`));
   const sttFixBtn = panel.find((n) => n.props?.children === `${copy}.status.fix`)[0];
   await React.act(async () => sttFixBtn.props.onClick());
-  assert.deepEqual(fixes, [{ kind: "cleanup" }, { kind: "openFallback" }]);
+  assert.deepEqual(fixes, [{ kind: "cleanup" }, { kind: "speechToText" }]);
+});
+
+test("OnePassStatus covers every pre-recording reason with icon, copy and Fix target", async (t) => {
+  const fixes = [];
+  const clean = {
+    ...baseSecrets,
+    cloudTranscriptionProvider: "groq",
+    cloudTranscriptionModel: "whisper-large-v3-turbo",
+    deepgramApiKey: "",
+    openaiApiKey: "",
+    enterpriseSetupMode: "auto",
+    enterpriseTranscriptionSetupMode: "auto",
+  };
+  const panel = await mountSettingsPanel(t, {
+    module: "/components/settings/unifiedDictation/OnePassStatus.tsx",
+    props: { onFix: (target) => fixes.push(target) },
+    secrets: clean,
+    policy: unmanaged,
+  });
+  const { useEnterpriseIdentityStore } = await panel.vite.ssrLoadModule(
+    "/stores/enterpriseIdentityStore.ts"
+  );
+  const textOf = () =>
+    panel.find((n) => typeof n.props?.children === "string").map((n) => n.props.children);
+  const warningIcon = () =>
+    panel.find((n) => n.props?.["aria-hidden"] && /text-warning/.test(n.props.className ?? ""));
+  const fixBtn = () => panel.find((n) => n.props?.children === `${copy}.status.fix`)[0];
+  const reset = async () => {
+    await panel.setStore(clean);
+    await panel.setPolicy(unmanaged);
+    await React.act(async () =>
+      useEnterpriseIdentityStore.setState({
+        status: "idle",
+        config: null,
+        accountId: null,
+        workspaceId: null,
+        authGeneration: null,
+      })
+    );
+  };
+  const expectReason = async (reason, expectedFix) => {
+    assert.ok(textOf().includes(`${copy}.status.inactive.${reason}`), reason);
+    assert.equal(warningIcon().length, 1, `${reason} shows warning icon`);
+    if (expectedFix) {
+      fixes.length = 0;
+      await React.act(async () => fixBtn().props.onClick());
+      assert.deepEqual(fixes, [expectedFix], `${reason} Fix target`);
+    } else {
+      assert.equal(fixBtn(), undefined, `${reason} has no Fix button`);
+    }
+  };
+
+  assert.ok(textOf().includes(`${copy}.status.active`));
+
+  const cases = [
+    ["localStt", { kind: "speechToText" }, () => panel.setStore({ useLocalWhisper: true })],
+    [
+      "openwhisprStt",
+      { kind: "speechToText" },
+      () => panel.setStore({ cloudTranscriptionMode: "openwhispr" }),
+    ],
+    [
+      "streamingStt",
+      { kind: "speechToText" },
+      () =>
+        panel.setStore({
+          cloudTranscriptionProvider: "deepgram",
+          cloudTranscriptionModel: "nova-3",
+          deepgramApiKey: "dg-key",
+        }),
+    ],
+    [
+      "managedTranscription",
+      { kind: "speechToText" },
+      () =>
+        React.act(async () =>
+          useEnterpriseIdentityStore.setState({
+            status: "ready",
+            accountId: "account-a",
+            workspaceId: "workspace-a",
+            authGeneration: 1,
+            config: {
+              generation: 1,
+              providers: [
+                {
+                  provider: "openai-compatible",
+                  mode: "managed_required",
+                  allowManualSetup: false,
+                  version: 1,
+                  config: { batch: { defaultDeployment: "company-batch" } },
+                },
+              ],
+            },
+          })
+        ),
+    ],
+    [
+      "managedCleanup",
+      { kind: "cleanup" },
+      () =>
+        React.act(async () =>
+          useEnterpriseIdentityStore.setState({
+            status: "ready",
+            accountId: "account-a",
+            workspaceId: "workspace-a",
+            authGeneration: 1,
+            config: {
+              generation: 1,
+              providers: [
+                {
+                  provider: "bedrock",
+                  mode: "managed_required",
+                  allowManualSetup: false,
+                  version: 1,
+                  config: { scopeDefaults: { dictationCleanup: "managed-model" } },
+                },
+              ],
+            },
+          })
+        ),
+    ],
+    [
+      "policyLlm",
+      { kind: "cleanup" },
+      () =>
+        panel.setPolicy({
+          status: "managed",
+          appVersion: "1.12.5",
+          policy: managedPolicy({
+            transcription: { allowedModes: ["providers"] },
+            llm: { allowedModes: ["providers"], allowedByokProviders: ["openai"] },
+          }),
+        }),
+    ],
+    [
+      "policyTranscription",
+      { kind: "speechToText" },
+      () =>
+        panel.setPolicy({
+          status: "managed",
+          appVersion: "1.12.5",
+          policy: managedPolicy({
+            transcription: { allowedModes: ["local"] },
+            llm: { allowedModes: ["providers"], allowedByokProviders: ["custom"] },
+          }),
+        }),
+    ],
+    ["cleanupNotCustom", { kind: "cleanup" }, () => panel.setStore({ cleanupProvider: "openai" })],
+    ["noEndpoint", { kind: "cleanup" }, () => panel.setStore({ cleanupCloudBaseUrl: "   " })],
+    ["policyLoading", null, () => panel.setPolicy({ status: "loading" })],
+    ["noModel", null, () => panel.setStore({ onePassModel: "  " })],
+  ];
+
+  for (const [reason, expectedFix, setup] of cases) {
+    await reset();
+    await setup();
+    await expectReason(reason, expectedFix);
+  }
 });

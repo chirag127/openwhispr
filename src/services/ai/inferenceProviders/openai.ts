@@ -278,7 +278,10 @@ export const openaiProvider: InferenceProvider = {
     // These endpoints speak Chat Completions only — no /responses probe needed.
     const chatOnly = isOpenRouter || !!dialect || isGeminiOpenAIBase(openAiBase) || !!audioInput;
     const endpointCandidates: Array<{ url: string; type: "responses" | "chat"; base: string }> = [];
-    for (const base of getCustomBaseCandidates(resolvedProvider, config.baseUrl, openAiBase)) {
+    const baseCandidates = getCustomBaseCandidates(resolvedProvider, config.baseUrl, openAiBase);
+    // Fork: an audio request is sent once, to one endpoint (its first base is
+    // the typed one whenever text cleanup proved it earlier).
+    for (const base of audioInput ? baseCandidates.slice(0, 1) : baseCandidates) {
       if (chatOnly) {
         endpointCandidates.push({
           url: buildApiUrl(base, "/chat/completions"),

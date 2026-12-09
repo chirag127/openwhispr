@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import SendRecordInspector from "../history/SendRecordInspector";
 import { Button } from "./button";
 import { Tooltip } from "./tooltip";
 import {
@@ -13,6 +14,7 @@ import {
   Trash2,
   FileText,
   FolderOpen,
+  FileSearch,
   RotateCcw,
   Loader2,
   AlertCircle,
@@ -63,6 +65,23 @@ export default function TranscriptionItem({
   const { t, i18n } = useTranslation();
   const [isExpanded, setIsExpanded] = useState(false);
   const [isRetrying, setIsRetrying] = useState(false);
+  // Fork-only "What was sent": a one-pass dictation's local send record.
+  const [hasSendRecord, setHasSendRecord] = useState(false);
+  const [showSendRecord, setShowSendRecord] = useState(false);
+  const checksSendRecord = item.status !== "failed" && item.status !== "discarded";
+
+  useEffect(() => {
+    const get = window.electronAPI?.getSendRecord;
+    if (!checksSendRecord || !get) return;
+    let live = true;
+    get(item.id, { exists: true }).then(
+      (exists) => live && setHasSendRecord(exists === true),
+      () => {}
+    );
+    return () => {
+      live = false;
+    };
+  }, [item.id, checksSendRecord]);
 
   const timestampSource = item.timestamp.endsWith("Z") ? item.timestamp : `${item.timestamp}Z`;
   const timestampDate = new Date(timestampSource);
@@ -137,6 +156,13 @@ export default function TranscriptionItem({
         icon: FileText,
         label: t("controlPanel.history.viewRawTranscript"),
         onSelect: () => setIsExpanded((expanded) => !expanded),
+      },
+    isTranscribed &&
+      hasSendRecord && {
+        key: "whatWasSent",
+        icon: FileSearch,
+        label: t("controlPanel.history.whatWasSent.menu"),
+        onSelect: () => setShowSendRecord((shown) => !shown),
       },
     hasAudio && {
       key: "folder",
@@ -348,6 +374,17 @@ export default function TranscriptionItem({
             </div>
           </div>
         </div>
+      )}
+
+      {isTranscribed && hasSendRecord && showSendRecord && (
+        <SendRecordInspector
+          transcriptionId={item.id}
+          onOpenSettings={onOpenSettings}
+          onDeleted={() => {
+            setHasSendRecord(false);
+            setShowSendRecord(false);
+          }}
+        />
       )}
     </div>
   );

@@ -88,7 +88,8 @@ export function onePassIneligibleReason({
   if (typeof s.cleanupCloudBaseUrl !== "string" || !s.cleanupCloudBaseUrl.trim()) {
     return "noEndpoint";
   }
-  if (!onePassModelFor(s)) return "noModel";
+  // A blank stored model; a missing key still uses the default.
+  if (typeof s.onePassModel === "string" && !s.onePassModel.trim()) return "noModel";
   if (!(audioBytes > 0)) return "noAudio";
   if (audioBytes > ONE_PASS_MAX_AUDIO_BYTES) return "tooLarge";
   return null;

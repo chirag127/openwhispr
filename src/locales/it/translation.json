@@ -788,7 +788,53 @@
         "recover": "Recupera",
         "recovered": "Recuperata"
       },
-      "retryTranslationMode": "Modalità Traduzione"
+      "retryTranslationMode": "Modalità Traduzione",
+      "whatWasSent": {
+        "menu": "Cosa è stato inviato",
+        "title": "Cosa è stato inviato",
+        "localOnly": "Salvato solo su questo dispositivo",
+        "loading": "Caricamento…",
+        "loadError": "Impossibile caricare questo record.",
+        "empty": "Per questa richiesta non è conservato alcun record.",
+        "model": "Modello",
+        "effort": "Impegno",
+        "effortNotSent": "{{effort}} (non inviato)",
+        "effortSent": "{{effort}} (inviato: {{sent}})",
+        "outcome": "Risultato",
+        "outcomes": {
+          "ok": "Inviato e usato",
+          "failed": "Non riuscito",
+          "fellBack": "Ripiego su voce in testo",
+          "cancelled": "Annullato",
+          "noSpeech": "Nessun parlato"
+        },
+        "audio": "Audio",
+        "audioNotKept": "Registrazione non conservata (conservazione)",
+        "tokens": "Token",
+        "tokensValue": "{{prompt}} in ingresso, {{completion}} in uscita, {{total}} in totale",
+        "timings": "Tempi",
+        "timingsValue": "Acquisizione {{capture}}, richiesta {{request}}, totale {{total}}",
+        "screenshot": "Screenshot",
+        "screenshotAlt": "Miniatura della finestra attiva inviata con questa dettatura",
+        "screenshotNotKept": "È stato inviato uno screenshot, ma non è stato possibile conservarne la miniatura.",
+        "noScreenshot": "Non è stato inviato alcuno screenshot.",
+        "systemPrompt": "Prompt di sistema completo ({{chars}} caratteri)",
+        "messageText": "Testo del messaggio ({{chars}} caratteri)",
+        "sectionsTitle": "Sezioni",
+        "sections": {
+          "cleanup": "Regole di pulizia",
+          "enhance": "Regole di miglioramento",
+          "appInstructions": "Istruzioni dell'app",
+          "audio": "Regole audio",
+          "screenshot": "Regola dello screenshot",
+          "output": "Formato di output",
+          "context": "Contesto (testo del messaggio)"
+        },
+        "chars": "{{chars}} caratteri",
+        "editPrompt": "Modifica prompt",
+        "deleteRecord": "Elimina questo record",
+        "deleteError": "Impossibile eliminare questo record."
+      }
     },
     "aiCta": {
       "title": "Migliora le tue trascrizioni con l'IA",
@@ -1719,6 +1765,10 @@
       "llms": {
         "description": "Modelli per chat, pulizia e riassunti",
         "label": "Modello linguistico"
+      },
+      "dictationModel": {
+        "label": "Dettatura unificata",
+        "description": "Una richiesta con audio, screenshot e prompt"
       },
       "privacyData": {
         "description": "Privacy, permessi e analisi",
@@ -3725,7 +3775,12 @@
         "endpointLabel": "Endpoint del servizio",
         "endpoint": "Come la pulizia: {{host}}",
         "noEndpoint": "La pulizia non ha ancora un endpoint personalizzato.",
-        "editEndpoint": "Modifica in Modello linguistico"
+        "editEndpoint": "Modifica in Modello linguistico",
+        "testAudio": "Prova con audio",
+        "testAudioRunning": "Prova in corso…",
+        "testAudioOk": "Accetta l'audio",
+        "testAudioFailed": "Prova non riuscita: {{error}}",
+        "testAudioDescription": "Invia un secondo di silenzio al modello per verificare che accetti l'audio."
       },
       "inputs": {
         "title": "Cosa riceve",
@@ -3788,6 +3843,12 @@
         "locked": "Bloccato: l'app legge la risposta in questo formato.",
         "generated": "La tua lingua, il dizionario e Tono e stile vengono aggiunti automaticamente."
       },
+      "lastRequest": {
+        "title": "Ultima richiesta",
+        "empty": "Ancora nessuna richiesta in un solo passaggio.",
+        "keepLocal": "Conserva una copia locale di ciò che è stato inviato",
+        "keepLocalDescription": "Salva il prompt, il testo di contesto e una piccola miniatura dello schermo su questo dispositivo per «Cosa è stato inviato» nella cronologia. Segue la conservazione dell'audio."
+      },
       "fallback": {
         "title": "Riserva quando la richiesta unica fallisce",
         "summary": "Impostazioni di Trascrizione e Pulizia. Anche le dettature dell'assistente vocale e di traduzione le usano.",
@@ -3795,11 +3856,13 @@
         "autoDescription": "Se la richiesta unica fallisce o scade, trascrivi con la trascrizione vocale e poi esegui la pulizia.",
         "cleanupNote": "Nella riserva, la pulizia viene eseguita dopo la trascrizione.",
         "editCleanup": "Apri le impostazioni di pulizia",
+        "editStt": "Apri le impostazioni di riconoscimento vocale",
         "cleanupTitle": "Modello di pulizia",
         "cleanupDescription": "Il modello che pulisce la trascrizione di riserva."
       },
       "managedNotice": {
         "cleanup": "La dettatura unificata è attiva, quindi queste impostazioni sono la sua riserva. Le dettature dell'assistente vocale e di traduzione e Riprova nella cronologia le usano ancora.",
+        "stt": "La dettatura unificata è attiva, quindi queste impostazioni di riconoscimento vocale sono la sua riserva. Le dettature dell'assistente vocale e di traduzione e Riprova nella cronologia le usano ancora.",
         "open": "Apri Dettatura unificata"
       }
     }

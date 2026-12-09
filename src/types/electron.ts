@@ -1520,6 +1520,59 @@ export interface OnePassLastResult {
   code: string | null;
 }
 
+/** Fork-only: what one one-pass dictation sent, kept locally for the History inspector. */
+export interface SendRecordInput {
+  clientTranscriptionId: string | null;
+  model: string;
+  effort: string | null;
+  /** The effort the request carried; null when none was sent (Auto, or not offered). */
+  effortSent?: string | null;
+  systemPrompt: string;
+  userText: string;
+  hasAudio: boolean;
+  audioBytes: number;
+  audioMime: string | null;
+  screenshotDataUrl: string | null;
+  sections: Array<{ name: string; chars: number }>;
+  tokens: SendRecordTokens | null;
+  timings: SendRecordTimings;
+  outcome: string;
+  errorCode?: string | null;
+}
+export interface SendRecordTokens {
+  promptTokens: number | null;
+  completionTokens: number | null;
+  totalTokens: number | null;
+}
+export interface SendRecordTimings {
+  captureMs: number | null;
+  requestMs: number | null;
+  totalMs: number | null;
+}
+export interface SendRecord {
+  version: number;
+  clientTranscriptionId: string;
+  transcriptionId: number | null;
+  createdAt: number;
+  model: string | null;
+  effort: string | null;
+  /** Absent in records saved before it existed. */
+  effortSent?: string | null;
+  systemPrompt: string;
+  userText: string;
+  sections: Array<{ name: string; chars: number }>;
+  audioBytes: number | null;
+  audioMime: string | null;
+  hasScreenshot: boolean;
+  screenshotThumb: string | null;
+  tokens: SendRecordTokens | null;
+  timings: SendRecordTimings;
+  outcome: string | null;
+  errorCode: string | null;
+  /** Whether History still keeps this dictation's recording. */
+  hasStoredAudio: boolean;
+}
+
 export type PasteSwapRefusal =
   | "multiline-terminal"
   | "too-long"
@@ -2255,6 +2308,15 @@ declare global {
       deleteTranscriptionAudio: (id: number) => Promise<{ success: boolean }>;
       getAudioStorageUsage: () => Promise<{ fileCount: number; totalBytes: number }>;
       deleteAllAudio: () => Promise<{ deleted: number; failed: boolean }>;
+      // Fork-only "What was sent" records (optional: a renderer may outlive an old preload).
+      saveSendRecord?: (record: SendRecordInput) => Promise<{ success: boolean }>;
+      getSendRecord?: {
+        (id: number, options: { exists: true }): Promise<boolean>;
+        (id: number): Promise<SendRecord | null>;
+      };
+      deleteSendRecord?: (id: number) => Promise<{ success: boolean; deleted?: boolean }>;
+      /** The history row id of the newest record the active account can see. */
+      getLatestSendRecordId?: () => Promise<number | null>;
       syncRetentionSettings?: (settings: {
         audioRetentionDays: number;
         transcriptRetentionDays: number;

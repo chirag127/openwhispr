@@ -130,6 +130,57 @@ const REQUIRED = new Map([
   ["pasteSwap.hotkeyHint", ["hotkey"]],
   ["notices.cleanupContext.screenshotSkipped", []],
   ["notices.cleanupContext.learnedTerms", ["terms"]],
+  // Every key the "What was sent" inspector reads (its template literals hide
+  // them from translationCoverage), with the placeholders its caller passes.
+  ...prefixed("controlPanel.history.whatWasSent", [
+    "menu",
+    "title",
+    "localOnly",
+    "loading",
+    "loadError",
+    "empty",
+    "model",
+    "effort",
+    "outcome",
+    ...["ok", "failed", "fellBack", "cancelled", "noSpeech"].map((o) => `outcomes.${o}`),
+    "audio",
+    "audioNotKept",
+    "tokens",
+    "timings",
+    "screenshot",
+    "screenshotAlt",
+    "screenshotNotKept",
+    "noScreenshot",
+    "sectionsTitle",
+    ...["cleanup", "enhance", "appInstructions", "audio", "screenshot", "output", "context"].map(
+      (s) => `sections.${s}`
+    ),
+    "editPrompt",
+    "deleteRecord",
+    "deleteError",
+  ]).map((key) => [key, []]),
+  ["controlPanel.history.whatWasSent.effortNotSent", ["effort"]],
+  ["controlPanel.history.whatWasSent.effortSent", ["effort", "sent"]],
+  ["controlPanel.history.whatWasSent.tokensValue", ["prompt", "completion", "total"]],
+  ["controlPanel.history.whatWasSent.timingsValue", ["capture", "request", "total"]],
+  ["controlPanel.history.whatWasSent.systemPrompt", ["chars"]],
+  ["controlPanel.history.whatWasSent.messageText", ["chars"]],
+  ["controlPanel.history.whatWasSent.chars", ["chars"]],
+]);
+
+// Words these locales use as is (loanwords), so equal to English on purpose.
+const LOANWORDS = new Set([
+  "de: controlPanel.history.whatWasSent.audio",
+  "de: controlPanel.history.whatWasSent.tokens",
+  "de: controlPanel.history.whatWasSent.screenshot",
+  "es: controlPanel.history.whatWasSent.audio",
+  "es: controlPanel.history.whatWasSent.tokens",
+  "fr: controlPanel.history.whatWasSent.effort",
+  "fr: controlPanel.history.whatWasSent.audio",
+  "fr: controlPanel.history.whatWasSent.sectionsTitle",
+  "it: controlPanel.history.whatWasSent.audio",
+  "it: controlPanel.history.whatWasSent.screenshot",
+  "pt: controlPanel.history.whatWasSent.tokens",
 ]);
 
 const load = (lang) =>
@@ -172,7 +223,11 @@ test("fork feature copy is translated, not English, in every other locale", () =
     const tree = load(lang);
     for (const key of REQUIRED.keys()) {
       const value = lookup(tree, key);
-      if (typeof value === "string" && value === lookup(en, key))
+      if (
+        typeof value === "string" &&
+        value === lookup(en, key) &&
+        !LOANWORDS.has(`${lang}: ${key}`)
+      )
         untranslated.push(`${lang}: ${key}`);
     }
   }

@@ -788,7 +788,53 @@
         "recover": "Wiederherstellen",
         "recovered": "Wiederhergestellt"
       },
-      "retryTranslationMode": "Übersetzungsmodus"
+      "retryTranslationMode": "Übersetzungsmodus",
+      "whatWasSent": {
+        "menu": "Was gesendet wurde",
+        "title": "Was gesendet wurde",
+        "localOnly": "Nur auf diesem Gerät gespeichert",
+        "loading": "Wird geladen…",
+        "loadError": "Dieser Eintrag konnte nicht geladen werden.",
+        "empty": "Für diese Anfrage ist kein Eintrag gespeichert.",
+        "model": "Modell",
+        "effort": "Aufwand",
+        "effortNotSent": "{{effort}} (nicht gesendet)",
+        "effortSent": "{{effort}} (gesendet: {{sent}})",
+        "outcome": "Ergebnis",
+        "outcomes": {
+          "ok": "Gesendet und verwendet",
+          "failed": "Fehlgeschlagen",
+          "fellBack": "Auf Sprache zu Text zurückgefallen",
+          "cancelled": "Abgebrochen",
+          "noSpeech": "Keine Sprache"
+        },
+        "audio": "Audio",
+        "audioNotKept": "Aufnahme nicht behalten (Aufbewahrung)",
+        "tokens": "Tokens",
+        "tokensValue": "{{prompt}} rein, {{completion}} raus, {{total}} gesamt",
+        "timings": "Zeiten",
+        "timingsValue": "Erfassung {{capture}}, Anfrage {{request}}, gesamt {{total}}",
+        "screenshot": "Screenshot",
+        "screenshotAlt": "Miniatur des aktiven Fensters, die mit diesem Diktat gesendet wurde",
+        "screenshotNotKept": "Ein Screenshot wurde gesendet, aber seine Miniatur konnte nicht behalten werden.",
+        "noScreenshot": "Es wurde kein Screenshot gesendet.",
+        "systemPrompt": "Vollständiger Systemprompt ({{chars}} Zeichen)",
+        "messageText": "Nachrichtentext ({{chars}} Zeichen)",
+        "sectionsTitle": "Abschnitte",
+        "sections": {
+          "cleanup": "Bereinigungsregeln",
+          "enhance": "Verbesserungsregeln",
+          "appInstructions": "App-Anweisungen",
+          "audio": "Audioregeln",
+          "screenshot": "Screenshot-Regel",
+          "output": "Ausgabeformat",
+          "context": "Kontext (Nachrichtentext)"
+        },
+        "chars": "{{chars}} Zeichen",
+        "editPrompt": "Prompt bearbeiten",
+        "deleteRecord": "Diesen Eintrag löschen",
+        "deleteError": "Dieser Eintrag konnte nicht gelöscht werden."
+      }
     },
     "aiCta": {
       "title": "Verbessern Sie Ihre Transkriptionen mit KI",
@@ -1813,6 +1859,10 @@
       "llms": {
         "description": "Modelle für Chat, Bereinigung & Zusammenfassungen",
         "label": "Sprachmodell"
+      },
+      "dictationModel": {
+        "label": "Einheitliches Diktat",
+        "description": "Eine Anfrage mit Audio, Screenshot & Prompts"
       },
       "privacyData": {
         "description": "Datenschutz, Berechtigungen & Analyse",
@@ -3817,7 +3867,12 @@
         "endpointLabel": "Endpunkt",
         "endpoint": "Wie bei der Bereinigung: {{host}}",
         "noEndpoint": "Die Bereinigung hat noch keinen benutzerdefinierten Endpunkt.",
-        "editEndpoint": "Unter Sprachmodell bearbeiten"
+        "editEndpoint": "Unter Sprachmodell bearbeiten",
+        "testAudio": "Mit Audio testen",
+        "testAudioRunning": "Wird getestet…",
+        "testAudioOk": "Akzeptiert Audio",
+        "testAudioFailed": "Test fehlgeschlagen: {{error}}",
+        "testAudioDescription": "Sendet eine Sekunde Stille an das Modell, um zu prüfen, ob es Audio akzeptiert."
       },
       "inputs": {
         "title": "Was es erhält",
@@ -3880,6 +3935,12 @@
         "locked": "Gesperrt: Die App liest die Antwort in diesem Format.",
         "generated": "Deine Sprache, dein Wörterbuch und Ton & Stil werden automatisch hinzugefügt."
       },
+      "lastRequest": {
+        "title": "Letzte Anfrage",
+        "empty": "Noch keine Ein-Schritt-Anfrage.",
+        "keepLocal": "Eine lokale Kopie des Gesendeten behalten",
+        "keepLocalDescription": "Speichert den Prompt, den Kontexttext und eine kleine Bildschirmminiatur auf diesem Gerät für „Was gesendet wurde“ im Verlauf. Folgt der Audio-Aufbewahrung."
+      },
       "fallback": {
         "title": "Ersatz, wenn die Einzelanfrage fehlschlägt",
         "summary": "Einstellungen für Spracherkennung und Bereinigung. Sprachassistent- und Übersetzungsdiktate nutzen sie ebenfalls.",
@@ -3887,11 +3948,13 @@
         "autoDescription": "Schlägt die Einzelanfrage fehl oder dauert zu lange, transkribiert die Spracherkennung und danach läuft die Bereinigung.",
         "cleanupNote": "Im Ersatzweg läuft die Bereinigung nach der Spracherkennung.",
         "editCleanup": "Bereinigungseinstellungen öffnen",
+        "editStt": "Spracherkennungseinstellungen öffnen",
         "cleanupTitle": "Bereinigungsmodell",
         "cleanupDescription": "Das Modell, das das Ersatz-Transkript bereinigt."
       },
       "managedNotice": {
         "cleanup": "Einheitliches Diktat ist an, daher sind diese Einstellungen sein Ersatz. Sprachassistent- und Übersetzungsdiktate sowie „Erneut versuchen“ im Verlauf nutzen sie weiterhin.",
+        "stt": "Einheitliches Diktat ist an, daher sind diese Spracherkennungs-Einstellungen sein Ersatz. Sprachassistent- und Übersetzungsdiktate sowie „Erneut versuchen“ im Verlauf nutzen sie weiterhin.",
         "open": "Einheitliches Diktat öffnen"
       }
     }

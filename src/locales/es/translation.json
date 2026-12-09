@@ -788,7 +788,53 @@
       "audioNotFound": "Archivo de audio no encontrado o expirado",
       "noAiProcessing": "No se aplicó procesamiento de IA a esta transcripción",
       "rawTranscript": "Transcripción sin procesar",
-      "retryTranslationMode": "Modo Traducción"
+      "retryTranslationMode": "Modo Traducción",
+      "whatWasSent": {
+        "menu": "Qué se envió",
+        "title": "Qué se envió",
+        "localOnly": "Guardado solo en este dispositivo",
+        "loading": "Cargando…",
+        "loadError": "No se pudo cargar este registro.",
+        "empty": "No se guarda ningún registro de esta solicitud.",
+        "model": "Modelo",
+        "effort": "Esfuerzo",
+        "effortNotSent": "{{effort}} (no enviado)",
+        "effortSent": "{{effort}} (enviado: {{sent}})",
+        "outcome": "Resultado",
+        "outcomes": {
+          "ok": "Enviado y usado",
+          "failed": "Falló",
+          "fellBack": "Se recurrió a voz a texto",
+          "cancelled": "Cancelado",
+          "noSpeech": "Sin voz"
+        },
+        "audio": "Audio",
+        "audioNotKept": "Grabación no conservada (retención)",
+        "tokens": "Tokens",
+        "tokensValue": "{{prompt}} de entrada, {{completion}} de salida, {{total}} en total",
+        "timings": "Tiempos",
+        "timingsValue": "Captura {{capture}}, solicitud {{request}}, total {{total}}",
+        "screenshot": "Captura de pantalla",
+        "screenshotAlt": "Miniatura de la ventana activa enviada con este dictado",
+        "screenshotNotKept": "Se envió una captura de pantalla, pero no se pudo conservar su miniatura.",
+        "noScreenshot": "No se envió ninguna captura de pantalla.",
+        "systemPrompt": "Prompt de sistema completo ({{chars}} caracteres)",
+        "messageText": "Texto del mensaje ({{chars}} caracteres)",
+        "sectionsTitle": "Secciones",
+        "sections": {
+          "cleanup": "Reglas de limpieza",
+          "enhance": "Reglas de mejora",
+          "appInstructions": "Instrucciones de la app",
+          "audio": "Reglas de audio",
+          "screenshot": "Regla de captura de pantalla",
+          "output": "Formato de salida",
+          "context": "Contexto (texto del mensaje)"
+        },
+        "chars": "{{chars}} caracteres",
+        "editPrompt": "Editar prompt",
+        "deleteRecord": "Eliminar este registro",
+        "deleteError": "No se pudo eliminar este registro."
+      }
     },
     "aiCta": {
       "title": "Mejora tus transcripciones con IA",
@@ -1771,6 +1817,10 @@
       "llms": {
         "description": "Modelos para chat, limpieza y resúmenes",
         "label": "Modelo de lenguaje"
+      },
+      "dictationModel": {
+        "label": "Dictado unificado",
+        "description": "Una solicitud con audio, captura y prompts"
       },
       "privacyData": {
         "description": "Privacidad, permisos y análisis",
@@ -3777,7 +3827,12 @@
         "endpointLabel": "Punto de conexión",
         "endpoint": "Igual que Limpieza: {{host}}",
         "noEndpoint": "La limpieza aún no tiene un endpoint personalizado.",
-        "editEndpoint": "Editar en Modelo de lenguaje"
+        "editEndpoint": "Editar en Modelo de lenguaje",
+        "testAudio": "Probar con audio",
+        "testAudioRunning": "Probando…",
+        "testAudioOk": "Acepta audio",
+        "testAudioFailed": "La prueba falló: {{error}}",
+        "testAudioDescription": "Envía un segundo de silencio al modelo para comprobar que acepta audio."
       },
       "inputs": {
         "title": "Qué recibe",
@@ -3840,6 +3895,12 @@
         "locked": "Bloqueado: la app lee la respuesta en este formato.",
         "generated": "Tu idioma, tu diccionario y Tono y estilo se añaden automáticamente."
       },
+      "lastRequest": {
+        "title": "Última solicitud",
+        "empty": "Todavía no hay ninguna solicitud de un solo paso.",
+        "keepLocal": "Guardar una copia local de lo enviado",
+        "keepLocalDescription": "Guarda el prompt, el texto de contexto y una miniatura pequeña de la pantalla en este dispositivo para «Qué se envió» del historial. Sigue la retención de audio."
+      },
       "fallback": {
         "title": "Respaldo cuando falla la solicitud única",
         "summary": "Ajustes de Voz a texto y Limpieza. Los dictados del asistente de voz y de traducción también los usan.",
@@ -3847,11 +3908,13 @@
         "autoDescription": "Si la solicitud única falla o se agota el tiempo, transcribe con Voz a texto y luego ejecuta Limpieza.",
         "cleanupNote": "En el respaldo, la limpieza se ejecuta después de Voz a texto.",
         "editCleanup": "Abrir ajustes de Limpieza",
+        "editStt": "Abrir ajustes de Conversión de voz a texto",
         "cleanupTitle": "Modelo de limpieza",
         "cleanupDescription": "El modelo que limpia la transcripción de respaldo."
       },
       "managedNotice": {
         "cleanup": "El dictado unificado está activado, así que estos ajustes son su respaldo. Los dictados del asistente de voz y de traducción y Reintentar en el historial los siguen usando.",
+        "stt": "El dictado unificado está activado, así que estos ajustes de voz a texto son su respaldo. Los dictados del asistente de voz y de traducción y Reintentar en el historial los siguen usando.",
         "open": "Abrir Dictado unificado"
       }
     }

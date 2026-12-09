@@ -13,6 +13,7 @@ const ONE_PASS_KEYS = [
   "onePassInputAppInfo",
   "onePassRecentDictations",
   "onePassFallbackToStt",
+  "onePassKeepSendRecords",
   "onePassPromptSections",
   "onePassLastResult",
 ];
@@ -66,6 +67,7 @@ test("one-pass settings", async (t) => {
     assert.equal(s.onePassScreenContext, true);
     assert.equal(s.onePassInputAppInfo, true);
     assert.equal(s.onePassFallbackToStt, true);
+    assert.equal(s.onePassKeepSendRecords, true, "Keep a local copy defaults on");
     assert.deepEqual(s.onePassPromptSections, {});
     assert.equal(s.onePassLastResult, null);
     for (const key of ONE_PASS_KEYS) {

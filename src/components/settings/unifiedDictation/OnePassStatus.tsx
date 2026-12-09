@@ -1,61 +1,27 @@
 // Fork-only: one status line for Unified dictation, with an icon and text
-// (never color alone). Reads the engine's own eligibility check, so the page
-// and the dictation path cannot disagree.
+// (never color alone). useOnePassReason reads the engine's own eligibility
+// check and managed STT resolution, so the page and the dictation path cannot
+// disagree.
 import { useTranslation } from "react-i18next";
-import { onePassIneligibleReason } from "../../../helpers/onePassDictation.js";
-import { usePolicySnapshot } from "../../../hooks/usePolicy";
-import { useManagedScopeResolution } from "../../../stores/enterpriseIdentityStore";
-import {
-  isModeAllowedByPolicy,
-  isPolicySettled,
-  isProviderAllowedByPolicy,
-} from "../../../stores/policyRules";
 import { useSettingsStore } from "../../../stores/settingsStore";
 import { AlertTriangle, CheckCircle2 } from "../../icons";
 import { fixTargetFor, statusReasonKey, type OnePassFixTarget } from "./onePassPresets";
+import { useOnePassReason } from "./useOnePassReason";
 
 const copy = "settingsPage.unifiedDictation.status";
 
 export default function OnePassStatus({ onFix }: { onFix: (target: OnePassFixTarget) => void }) {
   const { t } = useTranslation();
-  const settings = useSettingsStore();
-  const policy = usePolicySnapshot();
-  const cleanupKind = useManagedScopeResolution(
-    "dictationCleanup",
-    settings.enterpriseSetupMode
-  ).kind;
-  const transcriptionKind = useManagedScopeResolution(
-    "transcription",
-    settings.enterpriseTranscriptionSetupMode
-  ).kind;
-  const reason = !isPolicySettled(policy)
-    ? "policyLoading"
-    : onePassIneligibleReason({
-        settings,
-        managedTranscription: transcriptionKind === "manual" ? null : transcriptionKind,
-        managedCleanupKind: cleanupKind,
-        policy: {
-          llmProvidersAllowed: isModeAllowedByPolicy(policy, "llm", "providers"),
-          customProviderAllowed: isProviderAllowedByPolicy(policy, "llm", "custom"),
-          transcriptionProvidersAllowed: isModeAllowedByPolicy(
-            policy,
-            "transcription",
-            "providers"
-          ),
-        },
-        // The page has no recording; size gates apply per dictation.
-        audioBytes: 1,
-      });
-  const last = settings.onePassLastResult;
+  const reason = useOnePassReason();
+  const last = useSettingsStore((state) => state.onePassLastResult);
 
   if (reason) {
-    const key = statusReasonKey(reason);
     const target = fixTargetFor(reason);
     return (
       <div role="status" className="flex flex-wrap items-start gap-2 text-xs">
         <AlertTriangle aria-hidden className="mt-0.5 size-4 shrink-0 text-warning" />
         <p className="min-w-0 flex-1 leading-relaxed text-foreground">
-          {t(`${copy}.inactive.${key}`)}
+          {t(`${copy}.inactive.${statusReasonKey(reason)}`)}
         </p>
         {target && (
           <button

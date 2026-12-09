@@ -44,8 +44,9 @@ export function endpointHost(baseUrl: string | null | undefined): string {
 }
 
 // Status reasons from onePassIneligibleReason that the page can show, and
-// where "Fix" leads. Speech-to-text reasons open the fallback on this page.
-export type OnePassFixTarget = { kind: "openFallback" } | { kind: "cleanup" } | null;
+// where "Fix" leads: Speech to Text > Dictation (its fallback fold open) or
+// Language Model > Dictation Cleanup.
+export type OnePassFixTarget = { kind: "speechToText" } | { kind: "cleanup" } | null;
 
 const STT_REASONS = new Set([
   "localStt",
@@ -70,7 +71,7 @@ export function statusReasonKey(reason: string): string {
 }
 
 export function fixTargetFor(reason: string): OnePassFixTarget {
-  if (STT_REASONS.has(reason)) return { kind: "openFallback" };
+  if (STT_REASONS.has(reason)) return { kind: "speechToText" };
   if (CLEANUP_REASONS.has(reason)) return { kind: "cleanup" };
   return null;
 }

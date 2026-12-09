@@ -695,6 +695,8 @@ class CliBridge {
         if (!result?.success) {
           throw new Error(`Failed to delete audio for transcription ${id}`);
         }
+        // Fork: the send record goes with the recording.
+        ipc._deleteSendRecordsFor?.([id]);
         db.updateTranscriptionAudio(id, {
           hasAudio: 0,
           audioDurationMs: null,

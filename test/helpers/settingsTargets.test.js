@@ -14,3 +14,11 @@ test("isPlansBillingTarget accepts Personal and a workspace UUID only", async ()
   assert.equal(isPlansBillingTarget(`plansBilling:workspace:${ID}:extra`), false);
   assert.equal(isPlansBillingTarget(undefined), false);
 });
+
+test("the fork's Unified dictation page is a settings target", async () => {
+  const { SETTINGS_TARGETS, isSettingsTarget } =
+    await import("../../src/helpers/settingsTargets.js");
+  assert.ok(SETTINGS_TARGETS.includes("dictationModel"));
+  assert.equal(isSettingsTarget("dictationModel"), true);
+  assert.equal(isSettingsTarget("unifiedDictation"), false, "aliases stay renderer-side");
+});

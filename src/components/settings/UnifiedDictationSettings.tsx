@@ -1,8 +1,7 @@
-// Fork-only "Unified dictation": one request per dictation carries the audio,
-// the active-window screenshot and the prompts. The upstream speech-to-text
-// settings arrive as children and always sit at the same tree position, so the
-// switch never remounts them. Switched off, only the switch row is added.
-import { useState, type ReactNode } from "react";
+// Fork-only "Unified dictation" page (Settings > AI Models): one request per
+// dictation carries the audio, the active-window screenshot and the prompts.
+// Switched off, the page is only its switch row, and the Speech to Text and
+// Clean up tabs stay upstream's.
 import { useTranslation } from "react-i18next";
 import { useShallow } from "zustand/react/shallow";
 import { useScreenRecordingPermission } from "../../hooks/useScreenRecordingPermission";
@@ -12,21 +11,25 @@ import { SectionHeader, SettingsPanel, SettingsPanelRow, SettingsRow } from "../
 import { Toggle } from "../ui/toggle";
 import InferenceConfigEditor from "./InferenceConfigEditor";
 import OnePassInputsPanel from "./unifiedDictation/OnePassInputsPanel";
+import OnePassLastRequest from "./unifiedDictation/OnePassLastRequest";
 import OnePassModelPicker from "./unifiedDictation/OnePassModelPicker";
 import OnePassStatus from "./unifiedDictation/OnePassStatus";
+import OnePassTestAudio from "./unifiedDictation/OnePassTestAudio";
 import { endpointHost } from "./unifiedDictation/onePassPresets";
 import SectionedPromptEditor from "./unifiedDictation/SectionedPromptEditor";
 import { UnifiedFallbackDisclosure } from "./unifiedDictation/UnifiedFallbackDisclosure";
 
 const copy = "settingsPage.unifiedDictation";
+const LINK = "font-medium text-primary underline underline-offset-2";
 
 interface Props {
-  /** The upstream speech-to-text subtree: the fallback when the switch is on. */
-  children: ReactNode;
+  /** Speech to Text > Dictation, with its fallback fold open. */
+  onOpenSpeechToText?: () => void;
+  /** Language Model > Dictation Cleanup. */
   onOpenCleanup?: () => void;
 }
 
-export default function UnifiedDictationSettings({ children, onOpenCleanup }: Props) {
+export default function UnifiedDictationSettings({ onOpenSpeechToText, onOpenCleanup }: Props) {
   const { t } = useTranslation();
   const screen = useScreenRecordingPermission();
   const s = useSettingsStore(
@@ -42,7 +45,6 @@ export default function UnifiedDictationSettings({ children, onOpenCleanup }: Pr
     }))
   );
   const store = useSettingsStore.getState;
-  const [fallbackOpen, setFallbackOpen] = useState(false);
 
   const setOn = (value: boolean) => {
     store().setOnePassDictation(value);
@@ -50,122 +52,113 @@ export default function UnifiedDictationSettings({ children, onOpenCleanup }: Pr
     void window.electronAPI?.setScreenContextEnabled?.(screenContextProtectionWanted(store()));
     if (value && s.screenshot && screen.isMacOS && !screen.granted) void screen.request();
   };
+  const toggleRow = (key: string, checked: boolean, onChange: (value: boolean) => void) => (
+    <SettingsPanelRow>
+      <SettingsRow label={t(`${copy}.${key}.label`)} description={t(`${copy}.${key}.description`)}>
+        <Toggle ariaLabel={t(`${copy}.${key}.label`)} checked={checked} onChange={onChange} />
+      </SettingsRow>
+    </SettingsPanelRow>
+  );
 
   return (
     <div className="space-y-6">
-      <div className="space-y-3">
-        <SettingsPanel>
-          <SettingsRow
-            className="px-4 py-3"
-            label={t(`${copy}.switch.label`)}
-            description={t(`${copy}.switch.description`)}
-          >
-            <Toggle ariaLabel={t(`${copy}.switch.label`)} checked={s.on} onChange={setOn} />
-          </SettingsRow>
-          {s.on && (
-            <SettingsPanelRow>
-              <OnePassStatus
-                onFix={(target) => {
-                  if (target?.kind === "openFallback") setFallbackOpen(true);
-                  else if (target?.kind === "cleanup") onOpenCleanup?.();
-                }}
-              />
-            </SettingsPanelRow>
-          )}
-        </SettingsPanel>
-      </div>
+      <SettingsPanel>
+        {toggleRow("switch", s.on, setOn)}
+        {s.on && (
+          <SettingsPanelRow>
+            <OnePassStatus
+              onFix={(target) =>
+                target?.kind === "speechToText" ? onOpenSpeechToText?.() : onOpenCleanup?.()
+              }
+            />
+          </SettingsPanelRow>
+        )}
+      </SettingsPanel>
 
       {s.on && (
-        <div className="space-y-3">
-          <SectionHeader title={t(`${copy}.model.title`)} />
-          <OnePassModelPicker onOpenCleanup={onOpenCleanup} />
-        </div>
-      )}
-
-      {s.on && (
-        <div className="space-y-3">
-          <SectionHeader
-            title={t(`${copy}.inputs.title`)}
-            description={t(`${copy}.inputs.description`)}
-          />
-          <OnePassInputsPanel host={s.host} />
-        </div>
-      )}
-
-      {s.on && (
-        <div className="space-y-3">
-          <SectionHeader
-            title={t(`${copy}.prompt.title`)}
-            description={t(`${copy}.prompt.description`)}
-          />
-          <SettingsPanel>
-            <SettingsPanelRow>
-              <SettingsRow
-                label={t(`${copy}.prompt.alsoEnhance.label`)}
-                description={t(`${copy}.prompt.alsoEnhance.description`)}
-              >
-                <Toggle
-                  ariaLabel={t(`${copy}.prompt.alsoEnhance.label`)}
-                  checked={s.enhance}
-                  onChange={(value) => store().setCleanupEnhanceEnabled(value)}
-                />
-              </SettingsRow>
-            </SettingsPanelRow>
-            <SettingsPanelRow>
-              <SectionedPromptEditor />
-            </SettingsPanelRow>
-          </SettingsPanel>
-        </div>
-      )}
-
-      <UnifiedFallbackDisclosure
-        active={s.on}
-        title={t(`${copy}.fallback.title`)}
-        summary={t(`${copy}.fallback.summary`)}
-        open={fallbackOpen}
-        onOpenChange={setFallbackOpen}
-        header={
-          <div className="mb-4 space-y-3">
+        <>
+          <div className="space-y-3">
+            <SectionHeader title={t(`${copy}.model.title`)} />
+            <OnePassModelPicker onOpenCleanup={onOpenCleanup} />
             <SettingsPanel>
               <SettingsPanelRow>
-                <SettingsRow
-                  label={t(`${copy}.fallback.auto`)}
-                  description={t(`${copy}.fallback.autoDescription`)}
-                >
-                  <Toggle
-                    ariaLabel={t(`${copy}.fallback.auto`)}
-                    checked={s.fallback}
-                    onChange={(value) => store().setOnePassFallbackToStt(value)}
-                  />
-                </SettingsRow>
+                <OnePassTestAudio />
               </SettingsPanelRow>
             </SettingsPanel>
-            {onOpenCleanup && (
-              <p className="text-xs text-muted-foreground">
-                {t(`${copy}.fallback.cleanupNote`)}{" "}
-                <button
-                  type="button"
-                  onClick={onOpenCleanup}
-                  className="font-medium text-primary underline underline-offset-2"
-                >
-                  {t(`${copy}.fallback.editCleanup`)}
-                </button>
-              </p>
-            )}
           </div>
-        }
-        footer={
-          <div className="mt-6 space-y-3 border-t border-border/70 pt-6">
+
+          <div className="space-y-3">
             <SectionHeader
-              title={t(`${copy}.fallback.cleanupTitle`)}
-              description={t(`${copy}.fallback.cleanupDescription`)}
+              title={t(`${copy}.inputs.title`)}
+              description={t(`${copy}.inputs.description`)}
             />
-            <InferenceConfigEditor scope="dictationCleanup" />
+            <OnePassInputsPanel host={s.host} />
           </div>
-        }
-      >
-        {children}
-      </UnifiedFallbackDisclosure>
+
+          <div className="space-y-3">
+            <SectionHeader
+              title={t(`${copy}.prompt.title`)}
+              description={t(`${copy}.prompt.description`)}
+            />
+            <SettingsPanel>
+              {toggleRow("prompt.alsoEnhance", s.enhance, (value) =>
+                store().setCleanupEnhanceEnabled(value)
+              )}
+              <SettingsPanelRow>
+                <SectionedPromptEditor />
+              </SettingsPanelRow>
+            </SettingsPanel>
+          </div>
+
+          <div className="space-y-3">
+            <SectionHeader title={t(`${copy}.lastRequest.title`)} />
+            <OnePassLastRequest />
+          </div>
+
+          <UnifiedFallbackDisclosure
+            active
+            title={t(`${copy}.fallback.title`)}
+            summary={t(`${copy}.fallback.summary`)}
+          >
+            <div className="space-y-4">
+              <SettingsPanel>
+                <SettingsPanelRow>
+                  <SettingsRow
+                    label={t(`${copy}.fallback.auto`)}
+                    description={t(`${copy}.fallback.autoDescription`)}
+                  >
+                    <Toggle
+                      ariaLabel={t(`${copy}.fallback.auto`)}
+                      checked={s.fallback}
+                      onChange={(value) => store().setOnePassFallbackToStt(value)}
+                    />
+                  </SettingsRow>
+                </SettingsPanelRow>
+              </SettingsPanel>
+              <p className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                <span>{t(`${copy}.fallback.cleanupNote`)}</span>
+                {onOpenSpeechToText && (
+                  <button type="button" onClick={onOpenSpeechToText} className={LINK}>
+                    {t(`${copy}.fallback.editStt`)}
+                  </button>
+                )}
+                {onOpenCleanup && (
+                  <button type="button" onClick={onOpenCleanup} className={LINK}>
+                    {t(`${copy}.fallback.editCleanup`)}
+                  </button>
+                )}
+              </p>
+              <div className="space-y-3">
+                <SectionHeader
+                  title={t(`${copy}.fallback.cleanupTitle`)}
+                  description={t(`${copy}.fallback.cleanupDescription`)}
+                />
+                <InferenceConfigEditor scope="dictationCleanup" />
+              </div>
+            </div>
+          </UnifiedFallbackDisclosure>
+        </>
+      )}
     </div>
   );
 }

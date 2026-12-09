@@ -45,6 +45,8 @@ test("each gate names its reason", async () => {
   assert.equal(reason({}, { cleanupProvider: "anthropic" }), "cleanupNotCustom");
   assert.equal(reason({}, { cleanupMode: "openwhispr" }), "cleanupNotCustom");
   assert.equal(reason({}, { cleanupCloudBaseUrl: "  " }), "noEndpoint");
+  assert.equal(reason({}, { onePassModel: "  " }), "noModel");
+  assert.equal(reason({}, { onePassModel: undefined }), null, "a missing key uses the default");
   assert.equal(reason({ audioBytes: 0 }), "noAudio");
   assert.equal(reason({ audioBytes: ONE_PASS_MAX_AUDIO_BYTES + 1 }), "tooLarge");
 });

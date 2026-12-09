@@ -54,6 +54,10 @@ const REQUIRED = new Map([
     "model.endpointLabel",
     "model.noEndpoint",
     "model.editEndpoint",
+    "model.testAudio",
+    "model.testAudioRunning",
+    "model.testAudioOk",
+    "model.testAudioDescription",
     "inputs.title",
     "inputs.description",
     ...INPUTS.flatMap((id) => [`inputs.${id}.label`, `inputs.${id}.description`]),
@@ -73,20 +77,27 @@ const REQUIRED = new Map([
     "prompt.enhanceOff",
     "prompt.locked",
     "prompt.generated",
+    "lastRequest.title",
+    "lastRequest.empty",
+    "lastRequest.keepLocal",
+    "lastRequest.keepLocalDescription",
     "fallback.title",
     "fallback.summary",
     "fallback.auto",
     "fallback.autoDescription",
     "fallback.cleanupNote",
     "fallback.editCleanup",
+    "fallback.editStt",
     "fallback.cleanupTitle",
     "fallback.cleanupDescription",
     "managedNotice.cleanup",
+    "managedNotice.stt",
     "managedNotice.open",
   ].map((key) => [key, []]),
   ["status.fellBack", ["code", "time"]],
   ["status.failed", ["code", "time"]],
   ["model.endpoint", ["host"]],
+  ["model.testAudioFailed", ["error"]],
   ["inputs.sentTo", ["host"]],
 ]);
 
@@ -113,6 +124,22 @@ test("every Unified dictation key is a non-empty string with its placeholders", 
         problems.push(`${lang}: ${key} has {{${placeholders(value).join(", ")}}}`);
       }
     }
+  }
+  assert.deepEqual(problems, []);
+});
+
+test("the sidebar entry reuses each locale's switch wording and has a translated description", () => {
+  const en = load("en").settingsModal.sections.dictationModel;
+  const problems = [];
+  for (const lang of LANGUAGES) {
+    const tree = load(lang);
+    const entry = tree.settingsModal?.sections?.dictationModel;
+    if (!entry?.label?.trim() || !entry?.description?.trim()) {
+      problems.push(`${lang}: settingsModal.sections.dictationModel missing`);
+      continue;
+    }
+    if (entry.label !== lookup(tree, "switch.label")) problems.push(`${lang}: label differs`);
+    if (lang !== "en" && entry.description === en.description) problems.push(`${lang}: English`);
   }
   assert.deepEqual(problems, []);
 });

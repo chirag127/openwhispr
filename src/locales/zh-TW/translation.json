@@ -788,7 +788,53 @@
         "recover": "復原",
         "recovered": "已復原"
       },
-      "retryTranslationMode": "翻譯模式"
+      "retryTranslationMode": "翻譯模式",
+      "whatWasSent": {
+        "menu": "傳送了什麼",
+        "title": "傳送了什麼",
+        "localOnly": "僅儲存在此裝置上",
+        "loading": "正在載入…",
+        "loadError": "無法載入此記錄。",
+        "empty": "未保留此請求的記錄。",
+        "model": "模型",
+        "effort": "推理強度",
+        "effortNotSent": "{{effort}}（未傳送）",
+        "effortSent": "{{effort}}（已傳送：{{sent}}）",
+        "outcome": "結果",
+        "outcomes": {
+          "ok": "已傳送並使用",
+          "failed": "失敗",
+          "fellBack": "已改用語音轉文字",
+          "cancelled": "已取消",
+          "noSpeech": "無語音"
+        },
+        "audio": "音訊",
+        "audioNotKept": "錄音未保留(保留期限)",
+        "tokens": "權杖",
+        "tokensValue": "輸入 {{prompt}},輸出 {{completion}},共 {{total}}",
+        "timings": "耗時",
+        "timingsValue": "擷取 {{capture}},請求 {{request}},共 {{total}}",
+        "screenshot": "螢幕截圖",
+        "screenshotAlt": "隨此次聽寫傳送的作用中視窗縮圖",
+        "screenshotNotKept": "已傳送螢幕截圖,但無法保留其縮圖。",
+        "noScreenshot": "未傳送螢幕截圖。",
+        "systemPrompt": "完整系統提示詞({{chars}} 個字元)",
+        "messageText": "訊息文字（{{chars}} 個字元）",
+        "sectionsTitle": "區段",
+        "sections": {
+          "cleanup": "清理規則",
+          "enhance": "強化規則",
+          "appInstructions": "應用程式指示",
+          "audio": "音訊規則",
+          "screenshot": "螢幕截圖規則",
+          "output": "輸出格式",
+          "context": "情境(訊息文字)"
+        },
+        "chars": "{{chars}} 個字元",
+        "editPrompt": "編輯提示詞",
+        "deleteRecord": "刪除此記錄",
+        "deleteError": "無法刪除此記錄。"
+      }
     },
     "aiCta": {
       "title": "用 AI 增強你的轉錄品質",
@@ -1719,6 +1765,10 @@
       "llms": {
         "description": "用於清理、筆記格式化和聊天的模型",
         "label": "語言模型"
+      },
+      "dictationModel": {
+        "label": "統一聽寫",
+        "description": "一次請求傳送音訊、截圖和提示詞"
       },
       "privacyData": {
         "description": "隱私、權限與資料分析",
@@ -3723,7 +3773,12 @@
         "endpointLabel": "端點",
         "endpoint": "與清理相同：{{host}}",
         "noEndpoint": "清理還沒有自訂端點。",
-        "editEndpoint": "在語言模型中編輯"
+        "editEndpoint": "在語言模型中編輯",
+        "testAudio": "用音訊測試",
+        "testAudioRunning": "正在測試…",
+        "testAudioOk": "支援音訊",
+        "testAudioFailed": "測試失敗：{{error}}",
+        "testAudioDescription": "向模型傳送一秒靜音，檢查它是否接受音訊。"
       },
       "inputs": {
         "title": "傳送的內容",
@@ -3786,6 +3841,12 @@
         "locked": "已鎖定：應用程式依此格式讀取回覆。",
         "generated": "你的語言、字典和語氣與風格會自動加入。"
       },
+      "lastRequest": {
+        "title": "最近一次請求",
+        "empty": "尚無一次性請求。",
+        "keepLocal": "在本機保留傳送內容的副本",
+        "keepLocalDescription": "在此裝置上儲存提示詞、上下文文字和一張小型螢幕縮圖，供歷史記錄中的「傳送了什麼」使用。遵循音訊保留設定。"
+      },
       "fallback": {
         "title": "單次請求失敗時的備用方案",
         "summary": "語音轉文字和清理設定。語音助理和翻譯聽寫也會使用它們。",
@@ -3793,11 +3854,13 @@
         "autoDescription": "單次請求失敗或逾時時，先用語音轉文字轉寫，再執行清理。",
         "cleanupNote": "在備用流程中，清理會在語音轉文字之後執行。",
         "editCleanup": "開啟清理設定",
+        "editStt": "開啟語音轉文字設定",
         "cleanupTitle": "清理模型",
         "cleanupDescription": "清理備用轉寫文字的模型。"
       },
       "managedNotice": {
         "cleanup": "統一聽寫已開啟，因此這些設定是它的備用方案。語音助理和翻譯聽寫以及歷史紀錄中的重試仍會使用它們。",
+        "stt": "統一聽寫已開啟，因此這些語音轉文字設定是它的備用方案。語音助理和翻譯聽寫以及歷史紀錄中的重試仍會使用它們。",
         "open": "開啟統一聽寫"
       }
     }

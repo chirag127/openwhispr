@@ -13,9 +13,11 @@ import { selfHostedSttRequest } from "./selfHostedSttHeaders.js";
 import i18n from "../i18n";
 import ReasoningService from "../services/ReasoningService";
 import {
+  applyChatCompletionsParams,
   EMPTY_OUTPUT_MESSAGE_KEY,
   TRUNCATED_OUTPUT_MESSAGE_KEY,
 } from "../services/ai/chatRequestBody";
+import { ensureV1Suffix } from "../config/constants";
 import logger from "../utils/logger";
 import { assertValidCleanupOutput } from "../utils/cleanupOutput";
 import { isAzureOpenAIEndpoint } from "../utils/urlUtils";
@@ -434,6 +436,45 @@ function createAssemblyAiAudioQueue(send) {
 // error so the failed history entry keeps it. Only those errors carry it: they
 // are created per dictation, while others can be one cached rejection shared by
 // every dictation. Non-enumerable, so a logged error never writes the text out.
+// Fork "Unified dictation": the effort the chat body carries for this choice,
+// by the request layer's own rules (a family's cleanup or default effort
+// included), or null when it sends none.
+function onePassEffortSent(model, effort, baseUrl) {
+  const body = {};
+  applyChatCompletionsParams(body, {
+    model,
+    provider: "custom",
+    endpoint: ensureV1Suffix(typeof baseUrl === "string" ? baseUrl.trim() : ""),
+    config: {
+      systemPrompt: "-",
+      temperature: 0,
+      disableThinking: false,
+      reasoningEffort: effort || undefined,
+      requireCompleteOutput: true,
+    },
+    maxTokens: 1,
+  });
+  return body.reasoning_effort ?? body.reasoning?.effort ?? null;
+}
+
+// A one-pass error names its history row, so the send record links to it and
+// goes with it. Non-enumerable, as attachTranscript does; a frozen error stays.
+const withOnePassClientId = (error, clientTranscriptionId) => {
+  if (
+    clientTranscriptionId &&
+    error &&
+    typeof error === "object" &&
+    Object.isExtensible(error) &&
+    error.transcriptClientId === undefined
+  ) {
+    Object.defineProperty(error, "transcriptClientId", {
+      value: clientTranscriptionId,
+      configurable: true,
+    });
+  }
+  return error;
+};
+
 const attachTranscript = (error, transcript, clientTranscriptionId) => {
   if (!error?.selectionEditFatal || error.transcript !== undefined) return;
   const text = typeof transcript === "string" ? transcript.trim() : "";
@@ -4854,6 +4895,10 @@ class AudioManager {
       settings,
       voiceAgentRequested: !!this.voiceAgentRequested,
       translationRequested: !!this.translationRequested,
+      // A managed or streaming dictation never takes the one-pass branch, so
+      // its capture must not ask for the one-pass screenshot either.
+      managedTranscription: getManagedTranscriptionResolution() ?? null,
+      streaming: this.shouldUseStreaming(),
       managedCleanupKind: getManagedScopeResolution(
         "dictationCleanup",
         settings.enterpriseSetupMode
@@ -4914,7 +4959,7 @@ class AudioManager {
         if (!cancelled) {
           this._setOnePassLastResult(code === "NO_SPEECH_DETECTED" ? "ok" : "failed", code);
         }
-        throw error;
+        throw withOnePassClientId(error, clientTranscriptionId);
       }
       logger.warn(
         "One-pass dictation failed; using speech to text and cleanup",
@@ -4926,13 +4971,16 @@ class AudioManager {
       this.enhanceContextPromise = saved.enhance;
       this.enhanceContextRequested = saved.enhanceRequested;
       this.pendingEnhanced = false;
-      const fallback = await twoStep();
+      let fallback;
+      try {
+        fallback = await twoStep();
+      } catch (fallbackError) {
+        throw withOnePassClientId(fallbackError, clientTranscriptionId);
+      }
+      // The one-pass id names the history row, so its send record links to it.
       return {
         activeModel: fallback.activeModel,
-        result: {
-          ...fallback.result,
-          clientTranscriptionId: fallback.result?.clientTranscriptionId || clientTranscriptionId,
-        },
+        result: { ...fallback.result, clientTranscriptionId },
       };
     }
   }
@@ -4968,6 +5016,8 @@ class AudioManager {
       clientTranscriptionId: opts.clientTranscriptionId ?? null,
       model,
       effort,
+      // What the request body carries for that choice, built by its own rules.
+      effortSent: onePassEffortSent(model, effort, settings.cleanupCloudBaseUrl),
       systemPrompt: "",
       userText: "",
       hasAudio: false,
@@ -5118,7 +5168,18 @@ class AudioManager {
         },
       };
     } catch (error) {
-      if (record.outcome === "failed") record.outcome = wasCancelled() ? "cancelled" : "failed";
+      // The caller falls back on the same rule, so the record says what the row holds.
+      if (record.outcome === "failed") {
+        record.outcome = wasCancelled()
+          ? "cancelled"
+          : onePassFallbackAllowed(error, {
+                cancelled: false,
+                fallbackEnabled: settings.onePassFallbackToStt !== false,
+                isPolicyRefusal: isTranscriptionPolicyRefusal,
+              })
+            ? "fellBack"
+            : "failed";
+      }
       record.errorCode = onePassErrorCode(error);
       throw error;
     } finally {
@@ -5131,7 +5192,14 @@ class AudioManager {
         { outcome: record.outcome, code: record.errorCode ?? null, ...record.timings },
         "transcription"
       );
-      if (record.hasAudio) this._saveOnePassSendRecord(record);
+      // A cancel leaves no row, so it keeps no record; "Keep a local copy" off keeps none.
+      if (
+        record.hasAudio &&
+        record.outcome !== "cancelled" &&
+        settings.onePassKeepSendRecords !== false
+      ) {
+        this._saveOnePassSendRecord(record);
+      }
     }
   }
 

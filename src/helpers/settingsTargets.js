@@ -8,6 +8,8 @@ export const SETTINGS_TARGETS = Object.freeze(
     "privacyData",
     "integrations.connectors",
     "integrations.calendars",
+    // Fork-only: the Unified dictation page.
+    "dictationModel",
   ])
 );
 
