@@ -172,7 +172,7 @@ test("the session is picked by the cwd hint first, including from a subfolder", 
     assert.equal(nested.matchedBy, "cwd");
   }
   assert.equal(
-    pickSession(sessions, { cwdHint: "c:\\WS", now: NOW }).sessionId,
+    pickSession(sessions, { cwdHint: "c:\\WS", now: NOW, platform: "win32" }).sessionId,
     "ws-new",
     "Windows paths compare without case"
   );

@@ -1432,7 +1432,9 @@ for (const mode of ["normal", "update", "held delete"]) {
       return record(...args);
     };
     target.noteFiles.writeNote({ ...db.getNote(101), content: "local body at quit" });
-    const source = fs.readFileSync(path.join(__dirname, "../../main.js"), "utf8");
+    const source = fs
+      .readFileSync(path.join(__dirname, "../../main.js"), "utf8")
+      .replace(/\r\n/g, "\n");
     const listener = source.slice(
       source.indexOf("  let isShuttingDown = false;"),
       source.indexOf("\n}\n\nfunction performSyncTeardown")
@@ -1505,6 +1507,7 @@ for (const mode of ["normal", "update", "held delete"]) {
       "meetingAecManager",
       "textEditMonitor",
       "managedDevicePolicy",
+      "githubDataSyncManager",
     ])
       context[name] = null;
     target._cleanupTextEditMonitor = () => {};
@@ -1532,7 +1535,9 @@ for (const mode of ["normal", "update", "held delete"]) {
 }
 
 test("before-quit stops in-flight meeting starts before closing the meeting audit log", async () => {
-  const source = fs.readFileSync(path.join(__dirname, "../../main.js"), "utf8");
+  const source = fs
+    .readFileSync(path.join(__dirname, "../../main.js"), "utf8")
+    .replace(/\r\n/g, "\n");
   const listener = source.slice(
     source.indexOf("  let isShuttingDown = false;"),
     source.indexOf("\n}\n\nfunction performSyncTeardown")
@@ -1597,6 +1602,7 @@ test("before-quit stops in-flight meeting starts before closing the meeting audi
     "meetingAecManager",
     "textEditMonitor",
     "managedDevicePolicy",
+    "githubDataSyncManager",
   ])
     context[name] = null;
   require("node:vm").runInNewContext(`${listener}\n${teardown}`, context);
