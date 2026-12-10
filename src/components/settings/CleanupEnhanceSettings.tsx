@@ -78,10 +78,10 @@ export default function CleanupEnhanceSettings() {
   return (
     <div>
       <div className="mb-3">
-        <h3 className="text-xs font-semibold text-foreground tracking-tight">
+        <h3 className="text-xs font-semibold text-primary tracking-tight">
           {t(`${copy}.title`)}
         </h3>
-        <p className="text-xs text-muted-foreground/80 mt-0.5 leading-relaxed">
+        <p className="text-xs text-secondary/80 mt-0.5 leading-relaxed">
           {t(`${copy}.description`)}
         </p>
       </div>
@@ -95,12 +95,12 @@ export default function CleanupEnhanceSettings() {
             />
           </SettingsRow>
           {s.cleanupMode === "openwhispr" && (
-            <p className="mt-2 text-xs text-muted-foreground">
+            <p className="mt-2 text-xs text-secondary">
               {t(`${copy}.cloudModeUnsupported`)}
             </p>
           )}
           {s.hasCustomPrompt && (
-            <p className="mt-2 text-xs text-muted-foreground">{t(`${copy}.customPromptNote`)}</p>
+            <p className="mt-2 text-xs text-secondary">{t(`${copy}.customPromptNote`)}</p>
           )}
         </SettingsPanelRow>
         <SettingsPanelRow>
@@ -150,7 +150,7 @@ export default function CleanupEnhanceSettings() {
         {s.swapNotice && (
           <SettingsPanelRow>
             <div className="space-y-1.5">
-              <label htmlFor={hotkeyId} className="text-xs font-medium text-foreground">
+              <label htmlFor={hotkeyId} className="text-xs font-medium text-primary">
                 {t(`${copy}.pasteSwapHotkey`)}
               </label>
               <Input
@@ -164,7 +164,7 @@ export default function CleanupEnhanceSettings() {
                   if (next !== s.swapHotkey) store().setPasteSwapHotkey(next);
                 }}
               />
-              <p className="text-xs text-muted-foreground/80 leading-relaxed">
+              <p className="text-xs text-secondary/80 leading-relaxed">
                 {t(`${copy}.pasteSwapHotkeyHelp`)}
               </p>
             </div>

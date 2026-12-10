@@ -174,6 +174,10 @@ test("SettingsPage wires the Unified page, its Fix to Speech to Text and the not
     path.join(__dirname, "../../src/components/SettingsPage.tsx"),
     "utf8"
   );
+  const llms = fs.readFileSync(
+    path.join(__dirname, "../../src/components/settings/LlmsSection.tsx"),
+    "utf8"
+  );
   assert.match(
     page,
     /case "dictationModel":\s*return \(\s*<UnifiedDictationSettings\s+onOpenSpeechToText=\{openSttFallback\}\s+onOpenCleanup=\{openDictationCleanup\}/
@@ -187,7 +191,8 @@ test("SettingsPage wires the Unified page, its Fix to Speech to Text and the not
     /<UnifiedFallbackTab[\s\S]{0,400}noticeText=\{t\("settingsPage\.unifiedDictation\.managedNotice\.stt"\)\}[\s\S]{0,400}open=\{sttFallbackOpen\}/
   );
   assert.match(page, /onNavigateToSection\?\.\("dictationModel"\)/);
-  assert.match(page, /managedNotice\.cleanup"\)\}[\s\S]{0,200}onAction=\{openUnifiedDictation\}/);
+  assert.match(page, /<LlmsKeepAlive[^>]*onOpenUnified=\{openUnifiedDictation\}/);
+  assert.match(llms, /managedNotice\.cleanup"\)\}[\s\S]{0,200}onAction=\{onOpenUnified\}/);
 });
 
 test("the Dictation tab keeps upstream's subtree mounted; folded, its checks wait", async (t) => {

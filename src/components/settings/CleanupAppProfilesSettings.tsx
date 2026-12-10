@@ -54,7 +54,7 @@ function ProfileEditor({
     <div className="space-y-3">
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div className="space-y-1.5">
-          <label htmlFor={ids.label} className="text-xs font-medium text-foreground">
+          <label htmlFor={ids.label} className="text-xs font-medium text-primary">
             {t(`${copy}.label`)}
           </label>
           <Input
@@ -65,7 +65,7 @@ function ProfileEditor({
           />
         </div>
         <div className="space-y-1.5">
-          <label htmlFor={ids.exe} className="text-xs font-medium text-foreground">
+          <label htmlFor={ids.exe} className="text-xs font-medium text-primary">
             {t(`${copy}.exe`)}
           </label>
           <Input
@@ -81,14 +81,14 @@ function ProfileEditor({
             id={ids.exeHelp}
             className={cn(
               "text-xs leading-relaxed",
-              exeInvalid ? "text-destructive" : "text-muted-foreground/80"
+              exeInvalid ? "text-red-solid" : "text-secondary/80"
             )}
           >
             {exeInvalid ? t(`${copy}.invalidExe`) : t(`${copy}.exePlaceholderHelp`)}
           </p>
         </div>
         <div className="space-y-1.5">
-          <label htmlFor={ids.title} className="text-xs font-medium text-foreground">
+          <label htmlFor={ids.title} className="text-xs font-medium text-primary">
             {t(`${copy}.titleIncludes`)}
           </label>
           <Input
@@ -99,7 +99,7 @@ function ProfileEditor({
           />
         </div>
         <div className="space-y-1.5">
-          <label htmlFor={ids.enhance} className="text-xs font-medium text-foreground">
+          <label htmlFor={ids.enhance} className="text-xs font-medium text-primary">
             {t(`${copy}.enhance`)}
           </label>
           <Select
@@ -122,7 +122,7 @@ function ProfileEditor({
         </div>
       </div>
       <div className="space-y-1.5">
-        <label htmlFor={ids.instructions} className="text-xs font-medium text-foreground">
+        <label htmlFor={ids.instructions} className="text-xs font-medium text-primary">
           {t(`${copy}.instructions`)}
         </label>
         <textarea
@@ -133,7 +133,7 @@ function ProfileEditor({
           value={profile.instructions}
           onChange={(event) => onChange({ ...profile, instructions: event.target.value })}
         />
-        <p id={ids.instructionsHelp} className="text-xs text-muted-foreground/80 leading-relaxed">
+        <p id={ids.instructionsHelp} className="text-xs text-secondary/80 leading-relaxed">
           {t(`${copy}.instructionsHelp`)}
         </p>
       </div>
@@ -172,17 +172,17 @@ export default function CleanupAppProfilesSettings() {
   return (
     <div>
       <div className="mb-3">
-        <h3 className="text-xs font-semibold text-foreground tracking-tight">
+        <h3 className="text-xs font-semibold text-primary tracking-tight">
           {t(`${copy}.title`)}
         </h3>
-        <p className="text-xs text-muted-foreground/80 mt-0.5 leading-relaxed">
+        <p className="text-xs text-secondary/80 mt-0.5 leading-relaxed">
           {t(`${copy}.description`)}
         </p>
       </div>
       <SettingsPanel className="mb-3">
         {draft.length === 0 ? (
           <SettingsPanelRow>
-            <p className="text-xs text-muted-foreground">{t(`${copy}.empty`)}</p>
+            <p className="text-xs text-secondary">{t(`${copy}.empty`)}</p>
           </SettingsPanelRow>
         ) : (
           draft.map((profile, index) => (

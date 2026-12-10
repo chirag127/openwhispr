@@ -92,14 +92,14 @@ export default function GitHubDataSyncSettings() {
   return (
     <div>
       <div className="mb-3">
-        <h3 className="text-xs font-semibold text-foreground tracking-tight">
+        <h3 className="text-xs font-semibold text-primary tracking-tight">
           {t(`${copy}.title`)}
         </h3>
-        <p className="text-xs text-muted-foreground/80 mt-0.5 leading-relaxed">
+        <p className="text-xs text-secondary/80 mt-0.5 leading-relaxed">
           {t(`${copy}.description`)}
         </p>
         {!available && (
-          <p className="text-xs text-warning mt-1 leading-relaxed">
+          <p className="text-xs text-amber-solid mt-1 leading-relaxed">
             {t(`${copy}.unavailableUntilRestart`)}
           </p>
         )}
@@ -116,7 +116,7 @@ export default function GitHubDataSyncSettings() {
         </SettingsPanelRow>
         <SettingsPanelRow>
           <div className="space-y-1.5">
-            <label htmlFor={repoId} className="text-xs font-medium text-foreground">
+            <label htmlFor={repoId} className="text-xs font-medium text-primary">
               {t(`${copy}.repoUrl`)}
             </label>
             <Input
@@ -131,7 +131,7 @@ export default function GitHubDataSyncSettings() {
                 if (next !== s.repoUrl) store().setGithubSyncRepoUrl(next);
               }}
             />
-            <p className="text-xs text-muted-foreground/80 leading-relaxed">
+            <p className="text-xs text-secondary/80 leading-relaxed">
               {t(`${copy}.repoUrlHelp`)}
             </p>
           </div>

@@ -9,9 +9,9 @@ import { Button } from "../ui/button";
 import { splitSendRecordSections } from "./sendRecordSections";
 
 export const copy = "controlPanel.history.whatWasSent";
-export const LABEL_CLASS = "text-[10px] font-medium uppercase tracking-wider text-muted-foreground";
+export const LABEL_CLASS = "text-[10px] font-medium uppercase tracking-wider text-secondary";
 const PRE_CLASS =
-  "mt-1 max-h-64 overflow-auto rounded-sm bg-muted/40 p-2 text-xs leading-relaxed whitespace-pre-wrap wrap-break-word text-foreground";
+  "mt-1 max-h-64 overflow-auto rounded-sm bg-surface-secondary/40 p-2 text-xs leading-relaxed whitespace-pre-wrap wrap-break-word text-primary";
 const SECTION_NAMES = new Set([
   "cleanup",
   "enhance",
@@ -28,7 +28,7 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="min-w-0">
       <dt className={LABEL_CLASS}>{label}</dt>
-      <dd className="mt-0.5 text-xs wrap-break-word text-foreground">{children}</dd>
+      <dd className="mt-0.5 text-xs wrap-break-word text-primary">{children}</dd>
     </div>
   );
 }
@@ -116,9 +116,9 @@ export default function SendRecordDetails(props: Props) {
           {outcome ? (
             <span className="flex items-start gap-1.5">
               {outcome === "ok" ? (
-                <CheckCircle2 aria-hidden className={`${icon} text-success`} />
+                <CheckCircle2 aria-hidden className={`${icon} text-green-solid`} />
               ) : (
-                <AlertTriangle aria-hidden className={`${icon} text-warning`} />
+                <AlertTriangle aria-hidden className={`${icon} text-amber-solid`} />
               )}
               <span>
                 {t(`${copy}.outcomes.${outcome}`)}
@@ -135,7 +135,7 @@ export default function SendRecordDetails(props: Props) {
           {record.hasStoredAudio ? (
             <SentAudio transcriptionId={transcriptionId} label={t(`${copy}.audio`)} />
           ) : (
-            <span className="block text-muted-foreground">{t(`${copy}.audioNotKept`)}</span>
+            <span className="block text-secondary">{t(`${copy}.audioNotKept`)}</span>
           )}
         </Field>
         <Field label={t(`${copy}.tokens`)}>
@@ -160,17 +160,17 @@ export default function SendRecordDetails(props: Props) {
           <img
             src={record.screenshotThumb}
             alt={t(`${copy}.screenshotAlt`)}
-            className="mt-1 max-h-48 max-w-full rounded-sm border border-border/70"
+            className="mt-1 max-h-48 max-w-full rounded-sm border border-default/70"
           />
         ) : (
-          <p className="mt-0.5 text-xs text-muted-foreground">
+          <p className="mt-0.5 text-xs text-secondary">
             {t(record.hasScreenshot ? `${copy}.screenshotNotKept` : `${copy}.noScreenshot`)}
           </p>
         )}
       </div>
 
       <details>
-        <summary className="cursor-pointer text-xs font-medium text-foreground">
+        <summary className="cursor-pointer text-xs font-medium text-primary">
           {t(`${copy}.systemPrompt`, { chars: record.systemPrompt.length })}
         </summary>
         <pre dir="auto" className={PRE_CLASS}>
@@ -179,7 +179,7 @@ export default function SendRecordDetails(props: Props) {
       </details>
 
       <details>
-        <summary className="cursor-pointer text-xs font-medium text-foreground">
+        <summary className="cursor-pointer text-xs font-medium text-primary">
           {t(`${copy}.messageText`, { chars: record.userText.length })}
         </summary>
         <pre dir="auto" className={PRE_CLASS}>
@@ -193,9 +193,9 @@ export default function SendRecordDetails(props: Props) {
           <div className="mt-1 space-y-1">
             {sections.map((section, index) => (
               <details key={`${section.name}-${index}`}>
-                <summary className="cursor-pointer text-xs text-foreground">
+                <summary className="cursor-pointer text-xs text-primary">
                   {sectionLabel(section.name)}{" "}
-                  <span className="text-muted-foreground">
+                  <span className="text-secondary">
                     {t(`${copy}.chars`, { chars: section.text.length })}
                   </span>
                 </summary>
@@ -219,8 +219,8 @@ export default function SendRecordDetails(props: Props) {
         </Button>
       </div>
       {deleteFailed && (
-        <p role="alert" className="flex items-start gap-1.5 text-xs text-foreground">
-          <AlertTriangle aria-hidden className={`${icon} text-warning`} />
+        <p role="alert" className="flex items-start gap-1.5 text-xs text-primary">
+          <AlertTriangle aria-hidden className={`${icon} text-amber-solid`} />
           <span>{t(`${copy}.deleteError`)}</span>
         </p>
       )}

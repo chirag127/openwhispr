@@ -43,11 +43,11 @@ export function UnifiedFallbackDisclosure({
           aria-expanded={open}
           aria-controls={panelId}
           onClick={() => setOpen(!open)}
-          className="flex w-full items-center gap-2 rounded-lg border border-border/70 px-4 py-3 text-start text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 dark:border-border-subtle/70"
+          className="flex w-full items-center gap-2 rounded-lg border border-default/70 px-4 py-3 text-start text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40 dark:border-default/70"
         >
           <span className="flex-1">
-            <span className="block font-medium text-foreground">{title}</span>
-            {summary && <span className="mt-0.5 block text-muted-foreground">{summary}</span>}
+            <span className="block font-medium text-primary">{title}</span>
+            {summary && <span className="mt-0.5 block text-secondary">{summary}</span>}
           </span>
           <ChevronDown aria-hidden className={open ? "size-4 rotate-180" : "size-4"} />
         </button>
@@ -74,15 +74,15 @@ export function UnifiedFallbackNotice({
   return (
     <div
       role="note"
-      className={`flex flex-wrap items-start gap-3 rounded-lg border border-primary/30 bg-primary/5 px-4 py-3 ${className}`}
+      className={`flex flex-wrap items-start gap-3 rounded-lg border border-brand-solid/30 bg-brand-solid/5 px-4 py-3 ${className}`}
     >
-      <Info aria-hidden className="mt-0.5 size-4 shrink-0 text-primary" />
-      <p className="min-w-0 flex-1 text-xs leading-relaxed text-foreground">{text}</p>
+      <Info aria-hidden className="mt-0.5 size-4 shrink-0 text-brand-solid" />
+      <p className="min-w-0 flex-1 text-xs leading-relaxed text-primary">{text}</p>
       {actionLabel && onAction && (
         <button
           type="button"
           onClick={onAction}
-          className="text-xs font-medium text-primary underline underline-offset-2"
+          className="text-xs font-medium text-brand-solid underline underline-offset-2"
         >
           {actionLabel}
         </button>

@@ -47,14 +47,14 @@ export default function OnePassLastRequest() {
           aria-expanded={open}
           aria-controls={panelId}
           onClick={() => setOpen(!open)}
-          className="flex w-full items-center gap-2 text-start text-sm font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+          className="flex w-full items-center gap-2 text-start text-sm font-medium text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40"
         >
           <span className="flex-1">{t("controlPanel.history.whatWasSent.title")}</span>
           <ChevronDown aria-hidden className={open ? "size-4 rotate-180" : "size-4"} />
         </button>
         <div id={panelId} hidden={!open} className="mt-3">
           {open && latest.kind === "none" && (
-            <p className="text-xs text-muted-foreground">{t(`${copy}.empty`)}</p>
+            <p className="text-xs text-secondary">{t(`${copy}.empty`)}</p>
           )}
           {open && latest.kind === "id" && (
             <SendRecordInspector

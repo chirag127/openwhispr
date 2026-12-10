@@ -72,7 +72,7 @@ export default function OnePassModelPicker({ onOpenCleanup }: { onOpenCleanup?: 
         <SettingsPanelRow>
           <div className="space-y-3">
             <div className="space-y-1.5">
-              <label htmlFor={modelInputId} className="text-xs font-medium text-foreground">
+              <label htmlFor={modelInputId} className="text-xs font-medium text-primary">
                 {t(`${copy}.modelId`)}
               </label>
               <Input
@@ -87,7 +87,7 @@ export default function OnePassModelPicker({ onOpenCleanup }: { onOpenCleanup?: 
                 }}
               />
               {!s.model.trim() && (
-                <p className="text-xs text-warning">{t(`${copy}.modelRequired`)}</p>
+                <p className="text-xs text-amber-solid">{t(`${copy}.modelRequired`)}</p>
               )}
             </div>
             <SettingsRow label={t(`${copy}.effort`)} description={t(`${copy}.effortHint`)}>
@@ -124,7 +124,7 @@ export default function OnePassModelPicker({ onOpenCleanup }: { onOpenCleanup?: 
             <button
               type="button"
               onClick={onOpenCleanup}
-              className="text-xs font-medium text-primary underline underline-offset-2"
+              className="text-xs font-medium text-brand-solid underline underline-offset-2"
             >
               {t(`${copy}.editEndpoint`)}
             </button>

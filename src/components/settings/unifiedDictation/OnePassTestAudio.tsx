@@ -72,14 +72,14 @@ export default function OnePassTestAudio() {
         </Button>
         <div role="status" aria-live="polite" className="min-w-0 flex-1 text-xs">
           {state.phase === "ok" && (
-            <p className="flex items-start gap-2 leading-relaxed text-foreground">
-              <CheckCircle2 aria-hidden className="mt-0.5 size-4 shrink-0 text-success" />
+            <p className="flex items-start gap-2 leading-relaxed text-primary">
+              <CheckCircle2 aria-hidden className="mt-0.5 size-4 shrink-0 text-green-solid" />
               <span>{t(`${copy}.model.testAudioOk`)}</span>
             </p>
           )}
           {state.phase === "error" && (
-            <p className="flex items-start gap-2 leading-relaxed text-foreground">
-              <AlertTriangle aria-hidden className="mt-0.5 size-4 shrink-0 text-warning" />
+            <p className="flex items-start gap-2 leading-relaxed text-primary">
+              <AlertTriangle aria-hidden className="mt-0.5 size-4 shrink-0 text-amber-solid" />
               <span className="min-w-0 break-words">
                 {t(`${copy}.model.testAudioFailed`, {
                   error: state.isKey ? t(state.text) : state.text,
@@ -89,7 +89,7 @@ export default function OnePassTestAudio() {
           )}
         </div>
       </div>
-      <p className="text-xs leading-relaxed text-muted-foreground">
+      <p className="text-xs leading-relaxed text-secondary">
         {reason
           ? t(`${copy}.status.inactive.${statusReasonKey(reason)}`)
           : t(`${copy}.model.testAudioDescription`)}

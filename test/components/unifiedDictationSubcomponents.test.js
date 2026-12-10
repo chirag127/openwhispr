@@ -211,7 +211,7 @@ test("OnePassStatus covers every pre-recording reason with icon, copy and Fix ta
   const textOf = () =>
     panel.find((n) => typeof n.props?.children === "string").map((n) => n.props.children);
   const warningIcon = () =>
-    panel.find((n) => n.props?.["aria-hidden"] && /text-warning/.test(n.props.className ?? ""));
+    panel.find((n) => n.props?.["aria-hidden"] && /text-amber-solid/.test(n.props.className ?? ""));
   const fixBtn = () => panel.find((n) => n.props?.children === `${copy}.status.fix`)[0];
   const reset = async () => {
     await panel.setStore(clean);

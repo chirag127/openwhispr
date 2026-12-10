@@ -69,7 +69,7 @@ export default function OnePassInputsPanel({ host }: { host: string }) {
       <SettingsPanel>
         {row(
           "audio",
-          <span className="rounded-md border border-border px-2 py-0.5 text-xs font-medium">
+          <span className="rounded-md border border-default px-2 py-0.5 text-xs font-medium">
             {t(`${copy}.audio.always`)}
           </span>
         )}
@@ -127,7 +127,7 @@ export default function OnePassInputsPanel({ host }: { host: string }) {
           )
         )}
       </SettingsPanel>
-      <p className="text-xs leading-relaxed text-muted-foreground">
+      <p className="text-xs leading-relaxed text-secondary">
         {host ? t(`${copy}.sentTo`, { host }) : t(`${copy}.sentNowhere`)}
       </p>
       {screenshotOn && screen.isMacOS && !screen.granted && (
@@ -141,7 +141,7 @@ export default function OnePassInputsPanel({ host }: { host: string }) {
         />
       )}
       {screenshotOn && screen.isMacOS && screen.needsRelaunch && (
-        <p className="text-[11px] text-warning/80 leading-snug">
+        <p className="text-[11px] text-amber-solid/80 leading-snug">
           {t("dictationAgent.screenContext.relaunchHint")}
         </p>
       )}

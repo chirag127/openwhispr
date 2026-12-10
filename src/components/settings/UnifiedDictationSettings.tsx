@@ -20,7 +20,7 @@ import SectionedPromptEditor from "./unifiedDictation/SectionedPromptEditor";
 import { UnifiedFallbackDisclosure } from "./unifiedDictation/UnifiedFallbackDisclosure";
 
 const copy = "settingsPage.unifiedDictation";
-const LINK = "font-medium text-primary underline underline-offset-2";
+const LINK = "font-medium text-brand-solid underline underline-offset-2";
 
 interface Props {
   /** Speech to Text > Dictation, with its fallback fold open. */
@@ -135,7 +135,7 @@ export default function UnifiedDictationSettings({ onOpenSpeechToText, onOpenCle
                   </SettingsRow>
                 </SettingsPanelRow>
               </SettingsPanel>
-              <p className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
+              <p className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-secondary">
                 <span>{t(`${copy}.fallback.cleanupNote`)}</span>
                 {onOpenSpeechToText && (
                   <button type="button" onClick={onOpenSpeechToText} className={LINK}>

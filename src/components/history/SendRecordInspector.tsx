@@ -69,23 +69,23 @@ export default function SendRecordInspector({
   return (
     <section
       aria-label={t(`${copy}.title`)}
-      className={bare ? "space-y-3" : "mt-2 space-y-3 border-t border-border/70 pt-2"}
+      className={bare ? "space-y-3" : "mt-2 space-y-3 border-t border-default/70 pt-2"}
     >
       {!bare && (
         <div className="flex items-center justify-between gap-2">
           <span className={LABEL_CLASS}>{t(`${copy}.title`)}</span>
-          <span className="text-[10px] text-muted-foreground">{t(`${copy}.localOnly`)}</span>
+          <span className="text-[10px] text-secondary">{t(`${copy}.localOnly`)}</span>
         </div>
       )}
       {state.kind === "loading" && (
-        <p className="flex items-center gap-2 text-xs text-muted-foreground" role="status">
+        <p className="flex items-center gap-2 text-xs text-secondary" role="status">
           <Loader2 size={12} className="animate-spin" />
           {t(`${copy}.loading`)}
         </p>
       )}
       {state.kind === "error" && (
-        <div className="flex items-center gap-2 text-xs text-foreground" role="alert">
-          <AlertTriangle aria-hidden className="size-3.5 shrink-0 text-warning" />
+        <div className="flex items-center gap-2 text-xs text-primary" role="alert">
+          <AlertTriangle aria-hidden className="size-3.5 shrink-0 text-amber-solid" />
           <span>{t(`${copy}.loadError`)}</span>
           <Button size="sm" variant="outline" onClick={() => setAttempt((n) => n + 1)}>
             {t("common.retry")}
@@ -93,7 +93,7 @@ export default function SendRecordInspector({
         </div>
       )}
       {state.kind === "empty" && (
-        <p className="text-xs text-muted-foreground">{t(`${copy}.empty`)}</p>
+        <p className="text-xs text-secondary">{t(`${copy}.empty`)}</p>
       )}
       {state.kind === "ready" && (
         <SendRecordDetails

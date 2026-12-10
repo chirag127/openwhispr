@@ -41,20 +41,20 @@ function SectionBlock({
   return (
     <div className="space-y-1.5">
       <div className="flex flex-wrap items-center gap-2">
-        <label htmlFor={fieldId} className="flex-1 text-xs font-medium text-foreground">
+        <label htmlFor={fieldId} className="flex-1 text-xs font-medium text-primary">
           {t(`${copy}.sections.${id}`)}
         </label>
         {edited && (
           <button
             type="button"
             onClick={onReset}
-            className="text-xs font-medium text-primary underline underline-offset-2"
+            className="text-xs font-medium text-brand-solid underline underline-offset-2"
           >
             {t(`${copy}.resetSection`)}
           </button>
         )}
       </div>
-      {note && <p className="text-xs text-muted-foreground">{note}</p>}
+      {note && <p className="text-xs text-secondary">{note}</p>}
       <Textarea
         id={fieldId}
         dir="auto"
@@ -112,13 +112,13 @@ export default function SectionedPromptEditor() {
         );
       })}
       <div className="space-y-1.5">
-        <p className="text-xs font-medium text-foreground">{t(`${copy}.sections.outputFormat`)}</p>
-        <p className="text-xs text-muted-foreground">{t(`${copy}.locked`)}</p>
-        <pre className="whitespace-pre-wrap rounded-lg border border-border/70 bg-muted/40 p-3 font-mono text-xs text-foreground">
+        <p className="text-xs font-medium text-primary">{t(`${copy}.sections.outputFormat`)}</p>
+        <p className="text-xs text-secondary">{t(`${copy}.locked`)}</p>
+        <pre className="whitespace-pre-wrap rounded-lg border border-default/70 bg-surface-secondary/40 p-3 font-mono text-xs text-primary">
           {ONE_PASS_OUTPUT_FORMAT}
         </pre>
       </div>
-      <p className="text-xs leading-relaxed text-muted-foreground">{t(`${copy}.generated`)}</p>
+      <p className="text-xs leading-relaxed text-secondary">{t(`${copy}.generated`)}</p>
     </div>
   );
 }
